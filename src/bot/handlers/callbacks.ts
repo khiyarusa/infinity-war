@@ -1,0 +1,127 @@
+import type { Context } from 'grammy';
+import type { AppDependencies } from '../../app/dependencies.js';
+import { parseCallback } from '../../game/callbacks.js';
+import { answerCallback, adminFacingError, playerFacingError } from '../helpers.js';
+import {
+  handleAcceptChallenge,
+  handleCancelChallenge,
+  handleQuickJoin,
+  handleQuickLeave,
+} from './duel.js';
+import {
+  handleMenuHelp,
+  handleMenuHome,
+  handleMenuProfile,
+  handleMembershipVerify,
+} from './player.js';
+import {
+  handleAdminAddPrompt,
+  handleAdminAdmins,
+  handleAdminCard,
+  handleAdminCards,
+  handleAdminHome,
+  handleAdminLogs,
+  handleAdminRemoveConfirm,
+  handleAdminRemovePrompt,
+  handleAdminSearchPrompt,
+  handleAdminStats,
+  handleAdminUploadHelp,
+} from './admin.js';
+import { handleUploadCancel, handleUploadConfirm } from './upload.js';
+
+export async function handleCallback(ctx: Context, deps: AppDependencies): Promise<void> {
+  const data = ctx.callbackQuery?.data;
+  if (!data) return;
+  const parsed = parseCallback(data);
+  if (!parsed) {
+    await answerCallback(ctx, 'This button is no longer valid.', true);
+    return;
+  }
+
+  try {
+    switch (parsed.type) {
+      case 'duel_accept':
+        await handleAcceptChallenge(ctx, parsed.matchId, deps);
+        return;
+      case 'duel_cancel':
+        await handleCancelChallenge(ctx, parsed.matchId, deps);
+        return;
+      case 'quick_join':
+        await handleQuickJoin(ctx, deps);
+        return;
+      case 'quick_leave':
+        await handleQuickLeave(ctx, deps);
+        return;
+      case 'membership_verify':
+        await handleMembershipVerify(ctx, deps);
+        return;
+      case 'menu_home':
+        await handleMenuHome(ctx, deps);
+        return;
+      case 'menu_profile':
+        await handleMenuProfile(ctx, deps);
+        return;
+      case 'menu_help':
+        await handleMenuHelp(ctx, deps);
+        return;
+      case 'upload_confirm':
+        await handleUploadConfirm(ctx, parsed.sessionId, false, deps);
+        return;
+      case 'upload_confirm_duplicate':
+        await handleUploadConfirm(ctx, parsed.sessionId, true, deps);
+        return;
+      case 'upload_cancel':
+        await handleUploadCancel(ctx, parsed.sessionId, deps);
+        return;
+      case 'admin_home':
+        await handleAdminHome(ctx, deps);
+        return;
+      case 'admin_cards':
+        await handleAdminCards(ctx, parsed.page, deps);
+        return;
+      case 'admin_card':
+        await handleAdminCard(ctx, parsed.cardId, deps);
+        return;
+      case 'admin_upload_help':
+        await handleAdminUploadHelp(ctx, deps);
+        return;
+      case 'admin_stats':
+        await handleAdminStats(ctx, deps);
+        return;
+      case 'admin_logs':
+        await handleAdminLogs(ctx, deps);
+        return;
+      case 'admin_admins':
+        await handleAdminAdmins(ctx, deps);
+        return;
+      case 'admin_admins_add':
+        await handleAdminAddPrompt(ctx, deps);
+        return;
+      case 'admin_admins_remove':
+        await handleAdminRemovePrompt(ctx, parsed.userId, deps);
+        return;
+      case 'admin_admins_remove_confirm':
+        await handleAdminRemoveConfirm(ctx, parsed.userId, deps);
+        return;
+      case 'admin_search':
+        await handleAdminSearchPrompt(ctx, deps);
+        return;
+      default: {
+        const exhaustive: never = parsed;
+        throw new Error(`Unhandled callback: ${String(exhaustive)}`);
+      }
+    }
+  } catch (error) {
+    deps.logger.warn({ err: error, callbackType: parsed.type }, 'callback handling failed');
+    const isAdminAction = parsed.type.startsWith('admin_') || parsed.type.startsWith('upload_');
+    await answerCallback(
+      ctx,
+      isAdminAction ? adminFacingError(error) : playerFacingError(error),
+      true,
+    );
+  } finally {
+    // Always acknowledge the callback so Telegram stops the loading state.
+    // Handlers that already sent an answer are unaffected (the extra answer is ignored).
+    await answerCallback(ctx);
+  }
+}

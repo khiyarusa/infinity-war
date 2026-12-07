@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { CallbackData, parseCallback } from '../../src/game/callbacks.js';
+
+const sessionId = '123e4567-e89b-42d3-a456-426614174000';
+
+describe('callback data', () => {
+  it.each([
+    [CallbackData.duelAccept(42), { type: 'duel_accept', matchId: 42 }],
+    [CallbackData.duelCancel(7), { type: 'duel_cancel', matchId: 7 }],
+    [CallbackData.quickJoin(), { type: 'quick_join' }],
+    [CallbackData.quickLeave(), { type: 'quick_leave' }],
+    [CallbackData.membershipVerify(), { type: 'membership_verify' }],
+    [CallbackData.menuHome(), { type: 'menu_home' }],
+    [CallbackData.menuProfile(), { type: 'menu_profile' }],
+    [CallbackData.menuHelp(), { type: 'menu_help' }],
+    [CallbackData.adminHome(), { type: 'admin_home' }],
+    [CallbackData.adminCards(3), { type: 'admin_cards', page: 3 }],
+    [CallbackData.adminCard(12), { type: 'admin_card', cardId: 12 }],
+    [CallbackData.adminUploadHelp(), { type: 'admin_upload_help' }],
+    [CallbackData.adminStats(), { type: 'admin_stats' }],
+    [CallbackData.adminLogs(), { type: 'admin_logs' }],
+    [CallbackData.adminAdmins(), { type: 'admin_admins' }],
+    [CallbackData.adminAdminsAdd(), { type: 'admin_admins_add' }],
+    [CallbackData.adminAdminsRemove(99), { type: 'admin_admins_remove', userId: 99 }],
+    [
+      CallbackData.adminAdminsRemoveConfirm(99),
+      { type: 'admin_admins_remove_confirm', userId: 99 },
+    ],
+    [CallbackData.adminSearch(), { type: 'admin_search' }],
+    [CallbackData.uploadConfirm(sessionId), { type: 'upload_confirm', sessionId }],
+    [
+      CallbackData.uploadConfirmDuplicate(sessionId),
+      { type: 'upload_confirm_duplicate', sessionId },
+    ],
+    [CallbackData.uploadCancel(sessionId), { type: 'upload_cancel', sessionId }],
+  ])('round-trips %s', (data, expected) => {
+    expect(parseCallback(data)).toEqual(expected);
+  });
+
+  it('rejects malformed and forged callback payloads', () => {
+    expect(parseCallback('')).toBeNull();
+    expect(parseCallback('duel:accept:abc')).toBeNull();
+    expect(parseCallback('duel:accept:0')).toBeNull();
+    expect(parseCallback('duel:destroy:1')).toBeNull();
+    expect(parseCallback('upload:confirm:not-a-uuid')).toBeNull();
+    expect(parseCallback('admin:card:-1')).toBeNull();
+    expect(parseCallback('unknown:thing')).toBeNull();
+  });
+
+  it('never embeds the acting user in callback data', () => {
+    const data = CallbackData.duelAccept(15);
+    expect(data).not.toMatch(/user|900000001/);
+    expect(Buffer.byteLength(data, 'utf8')).toBeLessThanOrEqual(64);
+  });
+});

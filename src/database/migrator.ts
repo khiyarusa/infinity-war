@@ -1,0 +1,95 @@
+import { sql } from 'kysely';
+import { Migrator } from 'kysely/migration';
+import type { Migration, MigrationProvider } from 'kysely/migration';
+import type { Database } from './client.js';
+import { downStatements, upStatements } from './migrations/001_initial.js';
+
+async function runStatements(
+  db: Parameters<Migration['up']>[0],
+  statements: readonly string[],
+): Promise<void> {
+  for (const statement of statements) {
+    await sql.raw(statement).execute(db);
+  }
+}
+
+const initialMigration: Migration = {
+  async up(db) {
+    await runStatements(db, upStatements);
+  },
+  async down(db) {
+    await runStatements(db, downStatements);
+  },
+};
+
+class StaticMigrationProvider implements MigrationProvider {
+  async getMigrations(): Promise<Record<string, Migration>> {
+    return {
+      '001_initial': initialMigration,
+    };
+  }
+}
+
+export function createMigrator(db: Database): Migrator {
+  return new Migrator({
+    db,
+    provider: new StaticMigrationProvider(),
+  });
+}
+
+export interface MigrationSummary {
+  name: string;
+  status: 'executed' | 'pending' | 'error';
+  executedAt?: Date;
+}
+
+export async function migrateToLatest(db: Database): Promise<MigrationSummary[]> {
+  const migrator = createMigrator(db);
+  const { error, results } = await migrator.migrateToLatest();
+  const summaries: MigrationSummary[] = (results ?? []).map((result) => {
+    if (result.status === 'Success') {
+      return { name: result.migrationName, status: 'executed' };
+    }
+    if (result.status === 'Error') {
+      return { name: result.migrationName, status: 'error' };
+    }
+    return { name: result.migrationName, status: 'pending' };
+  });
+  if (error) {
+    throw error instanceof Error ? error : new Error(String(error));
+  }
+  return summaries;
+}
+
+export async function rollbackLatest(db: Database): Promise<MigrationSummary[]> {
+  const migrator = createMigrator(db);
+  const { error, results } = await migrator.migrateDown();
+  const summaries: MigrationSummary[] = (results ?? []).map((result) => {
+    if (result.status === 'Success') {
+      return { name: result.migrationName, status: 'executed' };
+    }
+    if (result.status === 'Error') {
+      return { name: result.migrationName, status: 'error' };
+    }
+    return { name: result.migrationName, status: 'pending' };
+  });
+  if (error) {
+    throw error instanceof Error ? error : new Error(String(error));
+  }
+  return summaries;
+}
+
+export async function getMigrationStatus(db: Database): Promise<MigrationSummary[]> {
+  const migrator = createMigrator(db);
+  const migrations = await migrator.getMigrations();
+  return migrations.map((migration) => {
+    if (migration.executedAt) {
+      return {
+        name: migration.name,
+        status: 'executed',
+        executedAt: migration.executedAt,
+      };
+    }
+    return { name: migration.name, status: 'pending' };
+  });
+}

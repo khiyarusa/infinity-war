@@ -1,0 +1,45 @@
+{
+  "name": "super-nova",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Super Nova 💫 — a production-grade anime card battle Telegram bot",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "tsx src/scripts/migrate.ts up",
+    "db:rollback": "tsx src/scripts/migrate.ts down",
+    "db:status": "tsx src/scripts/migrate.ts status",
+    "db:reset": "tsx src/scripts/reset.ts"
+  },
+  "dependencies": {
+    "dotenv": "18.0.10",
+    "grammy": "1.48.0",
+    "kysely": "0.29.9",
+    "mysql2": "3.26.1",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}

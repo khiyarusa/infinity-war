@@ -1,0 +1,74 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { createDatabase, connectionFromUrl, type Database } from '../../src/database/client.js';
+import {
+  getMigrationStatus,
+  migrateToLatest,
+  rollbackLatest,
+} from '../../src/database/migrator.js';
+import { hasTestDatabase } from '../helpers/test-context.js';
+import { waitForDatabase } from '../helpers/db-wait.js';
+
+const describeDb = hasTestDatabase() ? describe : describe.skip;
+
+describeDb('database migrations', () => {
+  const databaseUrl = process.env.TEST_DATABASE_URL as string;
+  const databaseName = `super_nova_migration_${Date.now()}`;
+  let adminDb: Database;
+  let tempDb: Database;
+
+  beforeAll(async () => {
+    await waitForDatabase(databaseUrl);
+    const connection = connectionFromUrl(databaseUrl, 2);
+    adminDb = createDatabase({ ...connection, database: 'mysql', poolSize: 2 });
+    await sql
+      .raw(`CREATE DATABASE \`${databaseName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
+      .execute(adminDb);
+    tempDb = createDatabase({ ...connection, database: databaseName, poolSize: 2 });
+  });
+
+  afterAll(async () => {
+    await tempDb?.destroy();
+    if (adminDb) {
+      await sql.raw(`DROP DATABASE IF EXISTS \`${databaseName}\``).execute(adminDb);
+      await adminDb.destroy();
+    }
+  });
+
+  async function tableExists(name: string): Promise<boolean> {
+    const result = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM information_schema.tables
+      WHERE table_schema = ${databaseName} AND table_name = ${name}
+    `.execute(tempDb);
+    return Number(result.rows[0]?.total ?? 0) > 0;
+  }
+
+  it('migrates up, reports status, rolls back, and migrates up again', async () => {
+    const applied = await migrateToLatest(tempDb);
+    expect(applied.some((result) => result.name === '001_initial')).toBe(true);
+    expect(await tableExists('users')).toBe(true);
+    expect(await tableExists('cards')).toBe(true);
+    expect(await tableExists('matches')).toBe(true);
+
+    const status = await getMigrationStatus(tempDb);
+    expect(status.find((entry) => entry.name === '001_initial')?.status).toBe('executed');
+
+    const rolledBack = await rollbackLatest(tempDb);
+    expect(rolledBack.some((result) => result.name === '001_initial')).toBe(true);
+    expect(await tableExists('users')).toBe(false);
+    expect(await tableExists('cards')).toBe(false);
+
+    const statusAfterRollback = await getMigrationStatus(tempDb);
+    expect(statusAfterRollback.find((entry) => entry.name === '001_initial')?.status).toBe(
+      'pending',
+    );
+
+    await migrateToLatest(tempDb);
+    expect(await tableExists('users')).toBe(true);
+
+    const seeded = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM permissions
+    `.execute(tempDb);
+    expect(Number(seeded.rows[0]?.total ?? 0)).toBe(10);
+  });
+});

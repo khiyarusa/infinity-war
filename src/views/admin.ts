@@ -1,0 +1,302 @@
+import type { CardPage, DuplicateMatch } from '../services/card-service.js';
+import type { UploadSettings } from '../services/config-service.js';
+import type { AdminStats } from '../services/stats-service.js';
+import type { AdminActionLog, AdminEntry } from '../services/permission-service.js';
+import type { CardRow, UploadSessionRow } from '../database/types.js';
+import { escapeHtml, truncate } from '../shared/html.js';
+
+function faDate(value: Date): string {
+  try {
+    return new Intl.DateTimeFormat('fa-IR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }).format(value);
+  } catch {
+    return value.toISOString().slice(0, 16).replace('T', ' ');
+  }
+}
+
+function statLine(power: number, speed: number, agility: number): string {
+  return `⚡ قدرت <b>${power}</b> · 💨 سرعت <b>${speed}</b> · 🌀 چابکی <b>${agility}</b>`;
+}
+
+function archiveLink(card: CardRow): string | null {
+  const chatId = String(card.archived_chat_id);
+  if (!chatId.startsWith('-100')) return null;
+  return `https://t.me/c/${chatId.slice(4)}/${card.archived_message_id}`;
+}
+
+export function renderAdminHome(name: string, roleTitle: string): string {
+  return [
+    '💫 <b>پنل مدیریت سوپر نوا</b>',
+    '<i>مرکز فرماندهی محتوا و بازیکنان</i>',
+    '',
+    `سلام <b>${escapeHtml(name)}</b> 👋`,
+    `نقش شما: <b>${escapeHtml(roleTitle)}</b>`,
+    '',
+    'از دکمه‌های زیر بخش موردنظر را انتخاب کنید.',
+  ].join('\n');
+}
+
+export function renderNoAdminAccess(): string {
+  return ['⛔️ <b>دسترسی غیرمجاز</b>', '', 'شما اجازه ورود به پنل مدیریت را ندارید.'].join('\n');
+}
+
+export function renderCardsPage(page: CardPage): string {
+  const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
+  const lines = page.cards.map(
+    (card) =>
+      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.speed, card.agility)}`,
+  );
+  return [
+    '🃏 <b>مدیریت کارت‌ها</b>',
+    `صفحه <b>${page.page + 1}</b> از <b>${totalPages}</b> · مجموع: <b>${page.total}</b>`,
+    '',
+    ...(lines.length > 0 ? lines : ['<i>هنوز کارتی ثبت نشده است.</i>']),
+  ].join('\n');
+}
+
+export function renderCardDetail(card: CardRow): string {
+  const link = archiveLink(card);
+  return [
+    `🃏 <b>کارت #${card.id}</b>`,
+    '',
+    `نام: <b>${escapeHtml(card.name)}</b>`,
+    statLine(card.power, card.speed, card.agility),
+    '',
+    `📅 ثبت: ${faDate(card.created_at)}`,
+    `🆔 شناسه یکتای تصویر: <code>${escapeHtml(truncate(card.image_file_unique_id, 32))}</code>`,
+    ...(link ? [`🔗 <a href="${link}">مشاهده تصویر آرشیو</a>`] : []),
+  ].join('\n');
+}
+
+export function renderUploadHelp(settings: UploadSettings): string {
+  const status = settings.enabled
+    ? '✅ آپلود فعال است.'
+    : '⚠️ آپلود غیرفعال است: گروه آپلود یا کانال آرشیو در تنظیمات مشخص نشده است.';
+  return [
+    '📤 <b>آپلود کارت جدید</b>',
+    '',
+    status,
+    '',
+    '<b>روش اول</b>',
+    'عکس کاراکتر را در گروه آپلود بفرستید، روی همان عکس ریپلای کنید و <code>/upload_card</code> بفرستید.',
+    '',
+    '<b>روش دوم</b>',
+    'عکس را با کپشن <code>/upload_card</code> ارسال کنید.',
+    '',
+    'سپس ویزارد فارسی آغاز می‌شود و نام، قدرت، سرعت و چابکی را می‌پرسد.',
+    '',
+    '🛡 فقط مدیران مجاز می‌توانند کارت آپلود کنند.',
+  ].join('\n');
+}
+
+export function renderUploadWizard(session: UploadSessionRow): string {
+  const steps = ['name', 'power', 'speed', 'agility'];
+  const stepIndex = steps.indexOf(session.step);
+  const progress = stepIndex >= 0 ? `مرحله ${stepIndex + 1} از 4` : 'مرحله نهایی';
+  const prompts: Record<string, string> = {
+    name: '📝 <b>نام کاراکتر</b> را ارسال کنید. (۲ تا ۸۰ نویسه)',
+    power: '⚡ <b>قدرت</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
+    speed: '💨 <b>سرعت</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
+    agility: '🌀 <b>چابکی</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
+  };
+  return [
+    '📤 <b>آپلود کارت جدید</b>',
+    `<i>${progress}</i>`,
+    '',
+    `🃏 نام: <b>${session.name ? escapeHtml(session.name) : '—'}</b>`,
+    `⚡ قدرت: <b>${session.power ?? '—'}</b>`,
+    `💨 سرعت: <b>${session.speed ?? '—'}</b>`,
+    `🌀 چابکی: <b>${session.agility ?? '—'}</b>`,
+    '',
+    prompts[session.step] ?? 'اطلاعات را تکمیل کنید.',
+    '',
+    '<i>برای لغو، از دکمه زیر استفاده کنید.</i>',
+  ].join('\n');
+}
+
+export function renderUploadConfirm(
+  session: UploadSessionRow,
+  nextCardId: number,
+  duplicates: DuplicateMatch[],
+): string {
+  const duplicateLines =
+    duplicates.length > 0
+      ? [
+          '',
+          '⚠️ <b>هشدار کارت تکراری</b>',
+          'این کارت با موارد زیر تشابه دارد:',
+          ...duplicates.map((duplicate) => {
+            const reasons = duplicate.reasons
+              .map((reason) => (reason === 'name' ? 'نام یکسان' : 'تصویر یکسان'))
+              .join(' + ');
+            return `#${duplicate.card.id} · <b>${escapeHtml(duplicate.card.name)}</b> (${reasons})`;
+          }),
+          '',
+          '<i>اگر مطمئن هستید، دکمه «ثبت با وجود تکرار» را بزنید.</i>',
+        ]
+      : [];
+  return [
+    '🃏 <b>پیش‌نمایش کارت</b>',
+    '',
+    `شناسه بعدی: <b>#${nextCardId}</b>`,
+    `نام: <b>${escapeHtml(session.name ?? '—')}</b>`,
+    `⚡ قدرت: <b>${session.power ?? 0}</b>`,
+    `💨 سرعت: <b>${session.speed ?? 0}</b>`,
+    `🌀 چابکی: <b>${session.agility ?? 0}</b>`,
+    ...duplicateLines,
+    '',
+    '🛡 فقط پس از تأیید شما، کارت در پایگاه داده ثبت می‌شود.',
+  ].join('\n');
+}
+
+export function renderDuplicatePhotoCaption(duplicate: DuplicateMatch): string {
+  return [
+    `⚠️ <b>کارت مشابه #${duplicate.card.id}</b>`,
+    `<b>${escapeHtml(duplicate.card.name)}</b>`,
+    statLine(duplicate.card.power, duplicate.card.speed, duplicate.card.agility),
+  ].join('\n');
+}
+
+export function renderUploadSuccess(card: CardRow): string {
+  return [
+    '✅ <b>کارت با موفقیت ثبت شد</b>',
+    '',
+    `🃏 شناسه: <b>#${card.id}</b>`,
+    `نام: <b>${escapeHtml(card.name)}</b>`,
+    statLine(card.power, card.speed, card.agility),
+    '',
+    '🖼 تصویر در کانال آرشیو ذخیره شد.',
+  ].join('\n');
+}
+
+export function renderUploadCancelled(): string {
+  return [
+    '✖ <b>آپلود لغو شد</b>',
+    '',
+    'هیچ کارتی ثبت نشد. می‌توانید فرآیند را از ابتدا آغاز کنید.',
+  ].join('\n');
+}
+
+export function renderUploadFailed(message: string): string {
+  return [
+    '⚠️ <b>خطا در ثبت کارت</b>',
+    '',
+    escapeHtml(message),
+    '',
+    'تصویر آرشیو شده حذف شد. لطفاً دوباره تلاش کنید.',
+  ].join('\n');
+}
+
+export function renderAdminStats(stats: AdminStats): string {
+  return [
+    '📊 <b>آمار سوپر نوا</b>',
+    '',
+    `👥 بازیکنان: <b>${stats.users}</b> · امروز: <b>+${stats.usersToday}</b>`,
+    `🃏 کارت‌ها: <b>${stats.cards}</b> · امروز: <b>+${stats.cardsToday}</b>`,
+    `⚔️ مسابقات: <b>${stats.matches}</b> · امروز: <b>+${stats.matchesToday}</b>`,
+    `🔥 مسابقات فعال: <b>${stats.activeMatches}</b>`,
+    `⚡ بازیکنان در صف: <b>${stats.queuedPlayers}</b>`,
+    `👑 مدیران: <b>${stats.admins}</b>`,
+    '',
+    `<i>به‌روزرسانی: ${faDate(new Date())}</i>`,
+  ].join('\n');
+}
+
+export function renderAdmins(entries: AdminEntry[]): string {
+  const lines = entries.map((entry) => {
+    const role = entry.roles.includes('owner') ? '👑 مالک' : '🛡 مدیر';
+    return `${role} · <b>${escapeHtml(entry.firstName)}</b>${entry.username ? ` (@${escapeHtml(entry.username)})` : ''}\n<code>${entry.userId}</code>`;
+  });
+  return [
+    '👥 <b>مدیران ربات</b>',
+    '',
+    ...(lines.length > 0 ? lines : ['<i>مدیری ثبت نشده است.</i>']),
+    '',
+    '<i>فقط مالک می‌تواند مدیران را مدیریت کند.</i>',
+  ].join('\n');
+}
+
+export function renderAddAdminPrompt(): string {
+  return [
+    '➕ <b>افزودن مدیر</b>',
+    '',
+    'شناسه عددی تلگرام کاربر را ارسال کنید.',
+    'کاربر باید قبلاً ربات را با /start استارت کرده باشد.',
+    '',
+    '<i>برای انصراف از دکمه زیر استفاده کنید.</i>',
+  ].join('\n');
+}
+
+export function renderAddAdminSuccess(entry: AdminEntry): string {
+  return [
+    '✅ <b>مدیر اضافه شد</b>',
+    '',
+    `👤 <b>${escapeHtml(entry.firstName)}</b>`,
+    `🆔 <code>${entry.userId}</code>`,
+  ].join('\n');
+}
+
+export function renderRemoveAdminConfirm(entry: AdminEntry): string {
+  return [
+    '⚠️ <b>تأیید حذف مدیر</b>',
+    '',
+    `آیا از حذف <b>${escapeHtml(entry.firstName)}</b> مطمئن هستید؟`,
+    `🆔 <code>${entry.userId}</code>`,
+    '',
+    'این کاربر دیگر به پنل مدیریت دسترسی نخواهد داشت.',
+  ].join('\n');
+}
+
+export function renderRemoveAdminSuccess(entry: AdminEntry): string {
+  return [
+    '✅ <b>مدیر حذف شد</b>',
+    '',
+    `<b>${escapeHtml(entry.firstName)}</b> دیگر دسترسی مدیریت ندارد.`,
+  ].join('\n');
+}
+
+export function renderSearchPrompt(): string {
+  return [
+    '🔎 <b>جستجوی کارت</b>',
+    '',
+    'بخشی از نام کاراکتر را ارسال کنید.',
+    '',
+    '<i>حداکثر ۱۰ نتیجه نمایش داده می‌شود.</i>',
+  ].join('\n');
+}
+
+export function renderSearchResults(query: string, cards: CardRow[]): string {
+  const lines = cards.map(
+    (card) =>
+      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.speed, card.agility)}`,
+  );
+  return [
+    '🔎 <b>نتایج جستجو</b>',
+    `عبارت: <b>${escapeHtml(query)}</b>`,
+    '',
+    ...(lines.length > 0 ? lines : ['<i>کارتی با این نام پیدا نشد.</i>']),
+  ].join('\n');
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  'card.upload.confirm': 'ثبت کارت جدید',
+  'card.upload.cancel': 'لغو آپلود کارت',
+  'admin.add': 'افزودن مدیر',
+  'admin.remove': 'حذف مدیر',
+};
+
+export function renderAdminLogs(entries: AdminActionLog[]): string {
+  const lines = entries.map((entry) => {
+    const label = ACTION_LABELS[entry.action] ?? entry.action;
+    const target = entry.targetId ? ` · هدف: <code>${escapeHtml(entry.targetId)}</code>` : '';
+    return `• <b>${escapeHtml(label)}</b> — ${faDate(entry.createdAt)}${target}\n  <i>توسط <code>${entry.actorId}</code></i>`;
+  });
+  return [
+    '🧾 <b>گزارش اقدامات مدیریتی</b>',
+    '',
+    ...(lines.length > 0 ? lines : ['<i>هنوز اقدامی ثبت نشده است.</i>']),
+  ].join('\n');
+}
