@@ -340,7 +340,7 @@ describeDb('card draft, claims, fallback, and completion (MySQL integration)', (
       .find((call) => call.kind === 'editDraftPanelCaption');
     expect(lastPanel?.content?.caption).toContain('DRAFT COMPLETE');
     expect(lastPanel?.content?.caption).toContain('THE BATTLE IS NEXT');
-    expect(lastPanel?.content?.keyboard).toBeUndefined();
+    expect(lastPanel?.content?.keyboard?.inline_keyboard[0]?.[0]?.text).toContain('BEGIN BATTLE');
     expect(ctx.notifier.calls.filter((call) => call.kind === 'sendDraftPanel')).toHaveLength(1);
   });
 

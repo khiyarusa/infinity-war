@@ -2,7 +2,7 @@
 
 A production-grade anime card battle Telegram bot. Built with **TypeScript**, **Node.js 22**, **grammY**, **MySQL 8**, and **Kysely**, with a deterministic battle model planned for Phase 3.
 
-> **Phase 2** builds the complete competitive card draft and live auction on top of the Phase 1 foundation. Both teams now draft ten persisted card snapshots, claim/auction them with match-scoped shards, and finish at `READY_FOR_BATTLE` without implementing combat.
+> **Phase 3** completes the game: a deterministic five-round battle engine, atomic finalization, permanent XP/levels/statistics, Elo-style competitive rating, paginated leaderboard, permanent match history, admin card editing, and player commands `/rank` and `/history`.
 
 ---
 
@@ -13,7 +13,8 @@ A production-grade anime card battle Telegram bot. Built with **TypeScript**, **
 - **Concurrency first.** Player reservations use a primary-key lock row; match acceptance locks the match row; card IDs come from a transactional counter. Simultaneous accepts produce exactly one winner.
 - **Telegram data is never trusted for authorization.** Callback data carries only resource IDs. The acting Telegram user is resolved from the update and re-checked against roles, reservations, and match participation on the server.
 - **Cards are catalog-only.** Players never own cards permanently. Matches use snapshotted deck rows and match-scoped assignment rows; unused shards and assignments never become a wallet or collection.
-- **Random draft, deterministic battle.** Deck selection uses Node's cryptographically secure `randomInt`; combat is deliberately absent from Phase 2.
+- **Random draft, deterministic battle.** Deck selection uses Node's cryptographically secure `randomInt`; combat is pure integer arithmetic with no random modifiers.
+- **Finalization is one transaction.** Battle result, five round records, XP, profile statistics, rating history, match completion, and reservation release commit together. Telegram presentation happens afterward and can be retried safely.
 - **Player UI is English; admin UI is Persian.** No reply keyboards are used anywhere.
 
 ---
@@ -34,7 +35,8 @@ src/
   game/              match states, callback codec, notifier contract
   keyboards/         inline keyboards (English player / Persian admin / draft)
   services/          account, permissions, membership, cards, uploads,
-                     matches, matchmaking, draft/auction, stats, update dedupe
+                     matches, matchmaking, draft/auction, battle, ranking,
+                     history, stats, update dedupe
   shared/            errors, logger, validation, HTML escaping, time
   telegram/          small Telegram API boundary (mockable)
   views/             message renderers, draft/auction panels, production notifier
@@ -107,8 +109,10 @@ All configuration is validated at startup. See `.env.example` for every variable
 | `SUPPORT_USERNAME`         | no             | Without `@`                                     |
 | `HEALTH_PORT`              | no             | `0` disables the health endpoint                |
 | `AUTO_MIGRATE`             | no             | Docker entrypoint migrates separately           |
-| `DRAFT_TICK_INTERVAL_MS`   | no             | Scheduler cadence; default 1000 ms              |
+| `DRAFT_TICK_INTERVAL_MS`   | no             | Draft scheduler cadence; default 1000 ms        |
 | `DRAFT_UI_THROTTLE_MS`     | no             | Countdown caption refresh; default 3000 ms      |
+| `BATTLE_TICK_INTERVAL_MS`  | no             | Battle finalization/recovery cadence; 1000 ms   |
+| `BATTLE_INTRO_SECONDS`     | no             | Dramatic intro before finalization; default 3s  |
 
 If mandatory membership is not configured, the requirement is disabled and a warning is logged. If upload locations are missing, uploads are disabled with a clear Persian message.
 
@@ -120,8 +124,10 @@ If mandatory membership is not configured, the requirement is disabled and a war
 
 - `/start` — register (idempotent), sync profile data, show the private arena menu
 - `/duel` / `/fight` — create one group duel lobby (same system)
-- `/profile` — level, XP, matches, wins/losses, streaks
-- `/help` — arena guide
+- `/profile` — level, XP progress, rating, wins/losses/draws, win rate, streaks
+- `/rank` — global competitive leaderboard with inline pagination
+- `/history` — recent completed matches with full result screens
+- `/help` — arena, battle, XP, and rating guide
 
 Lobby buttons:
 
@@ -129,15 +135,18 @@ Lobby buttons:
 - `⚡ QUICK MATCH` — enter the group-scoped matchmaking queue
 - `✖ CANCEL CHALLENGE` — challenger-only cancellation
 
-Quick match pairing is group-scoped, uses a persisted queue, and recovers safely after a restart. Queue messages are edited to “opponent found”; the match itself gets one persisted media panel.
+Quick match pairing is group-scoped, uses a persisted queue, and recovers safely after a restart. Queue messages are edited to “opponent found”; the match itself gets one persisted media panel. At 5/5 the panel exposes `⚔️ BEGIN BATTLE`; either participant can start, and the server validates both lineups and match state.
 
 ### Admin (Persian only)
 
 - `/admin` — private panel (never advertised in bot commands)
-- Card list, card search, card detail
+- Card list, paginated browsing, search, and detail
+- Card activation/deactivation for future drafts
+- Validated name/power/speed/agility editing without touching historical snapshots
 - Upload guide and wizard
 - Bot statistics
 - Administrative action log
+- Completed-match history inspection
 - Owner-only administrator management with confirmation screens
 
 ### Card draft and auction
@@ -170,6 +179,35 @@ Auction rules:
 
 The match panel transitions from lobby → media draft → auction → complete, editing the same message. The initial media panel is created before the old text lobby is deleted.
 
+### Deterministic battle
+
+The primary match panel advances from draft → `⚔️ BEGIN BATTLE` → a short cinematic intro → final result. Combat is independent of grammY and Telegram:
+
+| Round | Profile  | Power | Speed | Agility |
+| ----- | -------- | ----: | ----: | ------: |
+| 1     | Balanced |    34 |    33 |      33 |
+| 2     | Power    |    60 |    20 |      20 |
+| 3     | Speed    |    20 |    60 |      20 |
+| 4     | Agility  |    20 |    20 |      60 |
+| 5     | Balanced |    34 |    33 |      33 |
+
+`Combat Score = Power×Wp + Speed×Ws + Agility×Wa` using integer arithmetic. A round win is 3 points, a draw 1 point each. After five rounds:
+
+1. More round points wins.
+2. Equal points → higher aggregate combat score wins.
+3. Equal points and aggregate → official draw.
+
+There are no random multipliers, critical hits, level bonuses, or dice. Identical snapshots and ruleset version always produce identical rounds, scores, narrative, and winner. Losing cards are struck through in the result and history screens; the primary media message is edited in place.
+
+### Progression and rating
+
+- Victory **100 XP**, defeat **40 XP**, draw **60 XP**.
+- Level threshold: `100 + 50 × (level - 1)` to advance from level `L` to `L+1`.
+- Level is derived from lifetime XP; multiple thresholds are handled safely.
+- Statistics update once per completed match: matches, wins, losses, draws, current streak, best streak.
+- Starting rating **1000**, K-factor **32**, floor **100**. The challenger's rounded delta is mirrored to the opponent. At the floor the floor absorbs the remainder; the exact deltas are stored in `player_rating_history`.
+- XP, levels, and ratings never modify combat scores.
+
 ### Card upload
 
 1. An authorized admin sends a photo to the configured upload group.
@@ -186,7 +224,7 @@ The match panel transitions from lobby → media draft → auction → complete,
 
 Kysely migrations live in `src/database/migrations/`. The schema includes:
 
-`users`, `player_profiles`, `roles`, `permissions`, `role_permissions`, `user_roles`, `telegram_chats`, `counters`, `cards`, `card_upload_sessions`, `matches`, `matchmaking_queue`, `match_participants`, `player_reservations`, `match_state_events`, `match_budgets`, `match_deck`, `match_claims`, `match_cards`, `auctions`, `auction_bids`, `match_card_transactions`, `xp_transactions`, `admin_actions`, `bot_config`, `telegram_updates`, `admin_flows`.
+`users`, `player_profiles`, `roles`, `permissions`, `role_permissions`, `user_roles`, `telegram_chats`, `counters`, `cards`, `card_upload_sessions`, `matches`, `matchmaking_queue`, `match_participants`, `player_reservations`, `match_state_events`, `match_budgets`, `match_deck`, `match_claims`, `match_cards`, `auctions`, `auction_bids`, `match_card_transactions`, `battle_results`, `battle_rounds`, `player_rating_history`, `xp_transactions`, `admin_actions`, `bot_config`, `telegram_updates`, `admin_flows`.
 
 Key guarantees:
 
@@ -203,6 +241,11 @@ Key guarantees:
 - `match_card_transactions` is unique per match/card and records the post-settlement balance.
 - `auctions` is unique per match/card position; `auction_bids` records every accepted counterbid.
 - Deck, budget, claim, auction, and assignment rows are all transactional and survive restarts.
+- `battle_results` is unique per match and stores outcome, round/aggregate scores, XP, before/after ratings, ruleset version, and UI-render state.
+- `battle_rounds` stores immutable per-round card names, stats, media references, scores, points, and narrative.
+- `player_rating_history` is unique per match/player and records previous rating, delta, new rating, ruleset version, and timestamp.
+- `xp_transactions` is unique per match/player for match rewards.
+- `player_profiles` now carries draws and competitive rating alongside the existing XP/level/statistics fields.
 
 ---
 
@@ -235,7 +278,15 @@ Coverage highlights:
 - auction +1/+5/+10, self-overbid, stale auction, insufficient balance, no-counter settlement,
   no-bid free award, maximum duration, idempotent/concurrent settlement, restart settlement
 - panel transitions, media edits, missing-message recovery, no extra persistent messages
-- migrations up (both phases) → rollback Phase 2 → rollback Phase 1 → up again
+- all five battle profiles, exact integer scores, round points, aggregate tie-break, official draws
+- 1,000 identical battle runs producing identical structures
+- victory/defeat/draw XP, level thresholds, multi-level cumulative XP, zero-match profiles, win rate, streaks
+- Elo equal/unequal ratings, draws, rating floor, deterministic updates
+- atomic finalization, duplicate/concurrent finalization, concurrent matches for one player
+- restart recovery, result-render failure recovery, missing result-panel recovery
+- permanent history, participant authorization, catalog-edit snapshot immutability, reservation release
+- admin card activation/deactivation, validated card edits, match-history permissions
+- migrations up (all three phases) → rollback 3 → rollback 2 → rollback 1 → up again
 
 The migration test creates and drops its own temporary database and never touches production data.
 
@@ -302,11 +353,22 @@ The health port is bound to `127.0.0.1` on the host by default.
 - Scheduler recovery, panel recovery after restart, and duplicate settlement protection
 - `READY_FOR_BATTLE` completion with 5/5 team previews
 
+**Implemented in Phase 3**
+
+- Deterministic five-round battle engine with a versioned ruleset
+- Cinematic intro, round-by-round result screen, defeated-card strikethrough
+- Atomic finalization: result + rounds + XP + stats + rating + completion + reservation release
+- Permanent XP, levels, records, win rates, streaks, and competitive rating
+- Paginated global leaderboard and private match history with full result screens
+- Admin card activation/deactivation and validated name/stat editing
+- Persian admin match-history inspection
+- Restart, duplicate-finalization, concurrent-progression, and Telegram-failure recovery
+
 **Deliberately not implemented**
 
-- Battle engine, winner determination, XP, levels, and ranking (Phase 3)
 - Webhook mode (polling is used; the API boundary is ready)
-- Real Telegram acceptance testing (no credentials)
+- A composed image with ten thumbnails; the result is an edited media caption with defeated cards struck through
+- Real Telegram acceptance testing in an automated harness (manual API checks only where credentials exist)
 
 ---
 
@@ -318,5 +380,10 @@ The health port is bound to `127.0.0.1` on the host by default.
 - Telegram inline keyboards are shared by everyone viewing one message. Bid increments are
   computed for the trailing bidder; the leading bidder sees the same buttons but the server
   rejects a self-overbid. Per-user keyboards are not possible on a single Telegram message.
+- A result image composed from ten thumbnails would require an additional image pipeline and
+  Telegram file downloads. The current result uses the existing card media and strikes through
+  defeated cards in the caption, which is resilient and needs no extra dependency.
+- Temporary claims and auction bids are retained for audit after completion. The match state is
+  `COMPLETED`, so cards, budgets, claims, and bids cannot be reused by any game action.
 - Rotate the bot token immediately if it is ever pasted into a log or chat.
 - Back up the MySQL volume before upgrades.

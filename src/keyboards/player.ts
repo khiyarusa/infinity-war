@@ -4,6 +4,10 @@ import type { InlineKeyboardMarkup } from '../telegram/types.js';
 export function mainMenuKeyboard(supportUsername: string | null): InlineKeyboardMarkup {
   const rows: InlineKeyboardMarkup['inline_keyboard'] = [
     [{ text: '🏆 My Profile', callback_data: CallbackData.menuProfile() }],
+    [
+      { text: '⚔️ Ranking', callback_data: CallbackData.menuRank() },
+      { text: '📜 History', callback_data: CallbackData.menuHistory() },
+    ],
     [{ text: '📖 How to Play', callback_data: CallbackData.menuHelp() }],
   ];
   if (supportUsername) {
@@ -61,6 +65,10 @@ export function membershipVerifiedKeyboard(): InlineKeyboardMarkup {
 export function profileKeyboard(): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
+      [
+        { text: '⚔️ Ranking', callback_data: CallbackData.menuRank() },
+        { text: '📜 History', callback_data: CallbackData.menuHistory() },
+      ],
       [{ text: '📖 How to Play', callback_data: CallbackData.menuHelp() }],
       [{ text: '🔙 Home', callback_data: CallbackData.menuHome() }],
     ],

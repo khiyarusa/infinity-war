@@ -1,4 +1,6 @@
 import { CallbackData } from '../game/callbacks.js';
+import type { CardRow } from '../database/types.js';
+import type { HistoryPage } from '../services/history-service.js';
 import type { AdminEntry } from '../services/permission-service.js';
 import type { InlineKeyboardMarkup } from '../telegram/types.js';
 
@@ -12,6 +14,7 @@ export function adminHomeKeyboard(isOwner: boolean): InlineKeyboardMarkup {
       { text: '📊 آمار ربات', callback_data: CallbackData.adminStats() },
       { text: '🧾 گزارش اقدامات', callback_data: CallbackData.adminLogs() },
     ],
+    [{ text: '🗂 تاریخچه مسابقات', callback_data: CallbackData.adminMatches(0) }],
     [{ text: '🔄 بازخوانی پنل', callback_data: CallbackData.adminHome() }],
   ];
   if (isOwner) {
@@ -26,7 +29,11 @@ export function adminBackKeyboard(): InlineKeyboardMarkup {
   };
 }
 
-export function adminCardsKeyboard(page: number, totalPages: number): InlineKeyboardMarkup {
+export function adminCardsKeyboard(
+  page: number,
+  totalPages: number,
+  cards: CardRow[],
+): InlineKeyboardMarkup {
   const navigation: InlineKeyboardMarkup['inline_keyboard'][number] = [];
   if (page > 0) {
     navigation.push({ text: '⬅️ قبلی', callback_data: CallbackData.adminCards(page - 1) });
@@ -35,15 +42,46 @@ export function adminCardsKeyboard(page: number, totalPages: number): InlineKeyb
     navigation.push({ text: 'بعدی ➡️', callback_data: CallbackData.adminCards(page + 1) });
   }
   const rows: InlineKeyboardMarkup['inline_keyboard'] = [];
+  for (const card of cards) {
+    rows.push([
+      {
+        text: `${card.is_active ? '🟢' : '⛔️'} #${card.id} ${card.name}`.slice(0, 60),
+        callback_data: CallbackData.adminCard(card.id),
+      },
+    ]);
+  }
   if (navigation.length > 0) rows.push(navigation);
   rows.push([{ text: '🔎 جستجوی کارت', callback_data: CallbackData.adminSearch() }]);
   rows.push([{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]);
   return { inline_keyboard: rows };
 }
 
-export function adminCardKeyboard(page: number): InlineKeyboardMarkup {
+export function adminCardKeyboard(page: number, card: CardRow): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
+      [
+        {
+          text: card.is_active ? '⛔️ غیرفعال کردن' : '✅ فعال کردن',
+          callback_data: CallbackData.adminCardToggle(card.id),
+        },
+      ],
+      [
+        { text: '✏️ نام', callback_data: CallbackData.adminCardEdit(card.id, 'name') },
+        { text: '⚡ قدرت', callback_data: CallbackData.adminCardEdit(card.id, 'power') },
+      ],
+      [
+        { text: '💨 سرعت', callback_data: CallbackData.adminCardEdit(card.id, 'speed') },
+        { text: '🌀 چابکی', callback_data: CallbackData.adminCardEdit(card.id, 'agility') },
+      ],
+      [{ text: '🔙 بازگشت به فهرست', callback_data: CallbackData.adminCards(page) }],
+    ],
+  };
+}
+
+export function adminCardEditKeyboard(page: number, cardId: number): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [{ text: '✖ انصراف', callback_data: CallbackData.adminCard(cardId) }],
       [{ text: '🔙 بازگشت به فهرست', callback_data: CallbackData.adminCards(page) }],
     ],
   };
@@ -57,11 +95,41 @@ export function adminSearchPromptKeyboard(): InlineKeyboardMarkup {
   };
 }
 
-export function adminSearchResultsKeyboard(): InlineKeyboardMarkup {
+export function adminSearchResultsKeyboard(cards: CardRow[]): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = cards.map((card) => [
+    {
+      text: `${card.is_active ? '🟢' : '⛔️'} #${card.id} ${card.name}`.slice(0, 60),
+      callback_data: CallbackData.adminCard(card.id),
+    },
+  ]);
+  rows.push([{ text: '🔎 جستجوی دیگر', callback_data: CallbackData.adminSearch() }]);
+  rows.push([{ text: '🔙 بازگشت به کارت‌ها', callback_data: CallbackData.adminCards(0) }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminMatchesKeyboard(page: HistoryPage): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = page.entries.map((entry) => [
+    {
+      text: `#${entry.resultId} · ${entry.challengerName} vs ${entry.opponentName}`.slice(0, 60),
+      callback_data: CallbackData.adminMatch(entry.resultId),
+    },
+  ]);
+  const navigation: InlineKeyboardMarkup['inline_keyboard'][number] = [];
+  if (page.page > 0) {
+    navigation.push({ text: '⬅️ قبلی', callback_data: CallbackData.adminMatches(page.page - 1) });
+  }
+  if (page.page + 1 < page.totalPages) {
+    navigation.push({ text: 'بعدی ➡️', callback_data: CallbackData.adminMatches(page.page + 1) });
+  }
+  if (navigation.length > 0) rows.push(navigation);
+  rows.push([{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminMatchDetailKeyboard(page: number): InlineKeyboardMarkup {
   return {
     inline_keyboard: [
-      [{ text: '🔎 جستجوی دیگر', callback_data: CallbackData.adminSearch() }],
-      [{ text: '🔙 بازگشت به کارت‌ها', callback_data: CallbackData.adminCards(0) }],
+      [{ text: '🔙 تاریخچه مسابقات', callback_data: CallbackData.adminMatches(page) }],
     ],
   };
 }

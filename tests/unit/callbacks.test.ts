@@ -13,6 +13,12 @@ describe('callback data', () => {
     [CallbackData.menuHome(), { type: 'menu_home' }],
     [CallbackData.menuProfile(), { type: 'menu_profile' }],
     [CallbackData.menuHelp(), { type: 'menu_help' }],
+    [CallbackData.menuRank(), { type: 'menu_rank' }],
+    [CallbackData.menuHistory(), { type: 'menu_history' }],
+    [CallbackData.battleStart(42), { type: 'battle_start', matchId: 42 }],
+    [CallbackData.rankPage(2), { type: 'rank_page', page: 2 }],
+    [CallbackData.historyPage(1), { type: 'history_page', page: 1 }],
+    [CallbackData.historyView(7), { type: 'history_view', resultId: 7 }],
     [CallbackData.adminHome(), { type: 'admin_home' }],
     [CallbackData.adminCards(3), { type: 'admin_cards', page: 3 }],
     [CallbackData.adminCard(12), { type: 'admin_card', cardId: 12 }],
@@ -27,6 +33,13 @@ describe('callback data', () => {
       { type: 'admin_admins_remove_confirm', userId: 99 },
     ],
     [CallbackData.adminSearch(), { type: 'admin_search' }],
+    [CallbackData.adminMatches(1), { type: 'admin_matches', page: 1 }],
+    [CallbackData.adminMatch(9), { type: 'admin_match', resultId: 9 }],
+    [CallbackData.adminCardToggle(9), { type: 'admin_card_toggle', cardId: 9 }],
+    [
+      CallbackData.adminCardEdit(9, 'power'),
+      { type: 'admin_card_edit', cardId: 9, field: 'power' },
+    ],
     [CallbackData.uploadConfirm(sessionId), { type: 'upload_confirm', sessionId }],
     [
       CallbackData.uploadConfirmDuplicate(sessionId),
@@ -53,6 +66,8 @@ describe('callback data', () => {
     expect(parseCallback('draft:claim:1:-1')).toBeNull();
     expect(parseCallback('auction:bid:1:2:3')).toBeNull();
     expect(parseCallback('auction:bid:1:2:5:extra')).toBeNull();
+    expect(parseCallback('admin:card:edit:mana:1')).toBeNull();
+    expect(parseCallback('battle:start:0')).toBeNull();
     expect(parseCallback('unknown:thing')).toBeNull();
   });
 

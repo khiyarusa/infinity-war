@@ -3,7 +3,13 @@ import type { AppDependencies } from '../app/dependencies.js';
 import { answerCallback, replyHtml } from './helpers.js';
 import { handleCallback } from './handlers/callbacks.js';
 import { handleDuelCommand } from './handlers/duel.js';
-import { handleHelp, handleProfile, handleStart } from './handlers/player.js';
+import {
+  handleHelp,
+  handleHistory,
+  handleProfile,
+  handleRank,
+  handleStart,
+} from './handlers/player.js';
 import { handleAdminCommand, handleAdminText } from './handlers/admin.js';
 import {
   handleUploadCardCommand,
@@ -61,6 +67,8 @@ export function createBot(token: string, deps: AppDependencies): Bot {
   bot.command(['duel', 'fight'], (ctx) => handleDuelCommand(ctx, deps));
   bot.command('help', (ctx) => handleHelp(ctx));
   bot.command('profile', (ctx) => handleProfile(ctx, deps));
+  bot.command('rank', (ctx) => handleRank(ctx, deps));
+  bot.command('history', (ctx) => handleHistory(ctx, deps));
   bot.command('admin', (ctx) => handleAdminCommand(ctx, deps));
   bot.command('upload_card', (ctx) => handleUploadCardCommand(ctx, deps));
 
@@ -99,6 +107,8 @@ export async function configureBotCommands(bot: Bot): Promise<void> {
     { command: 'duel', description: 'Create a duel challenge in this group' },
     { command: 'fight', description: 'Create a duel challenge in this group' },
     { command: 'profile', description: 'View your duelist profile' },
+    { command: 'rank', description: 'View the competitive leaderboard' },
+    { command: 'history', description: 'View your recent match history' },
     { command: 'help', description: 'Read the arena guide' },
   ]);
 }

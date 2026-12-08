@@ -2,13 +2,16 @@ import type { AppConfig } from '../config/env.js';
 import type { Database } from '../database/client.js';
 import { RateLimiter } from '../bot/rate-limiter.js';
 import { AdminFlowService } from '../services/admin-flow-service.js';
+import { BattleService } from '../services/battle-service.js';
 import { CardService } from '../services/card-service.js';
 import { ConfigService } from '../services/config-service.js';
 import { DraftService } from '../services/draft-service.js';
+import { HistoryService } from '../services/history-service.js';
 import { MatchService } from '../services/match-service.js';
 import { MatchmakingService } from '../services/matchmaking-service.js';
 import { MembershipService } from '../services/membership-service.js';
 import { PermissionService } from '../services/permission-service.js';
+import { RankingService } from '../services/ranking-service.js';
 import { StatsService } from '../services/stats-service.js';
 import { UpdateService } from '../services/update-service.js';
 import { UploadService } from '../services/upload-service.js';
@@ -31,6 +34,9 @@ export interface AppDependencies {
   matches: MatchService;
   draft: DraftService;
   matchmaking: MatchmakingService;
+  battle: BattleService;
+  ranking: RankingService;
+  history: HistoryService;
   stats: StatsService;
   updates: UpdateService;
   adminFlows: AdminFlowService;
@@ -53,6 +59,9 @@ export function createDependencies(
   const matches = new MatchService(db, users, notifier, config, logger);
   const draft = new DraftService(db, cards, notifier, config, logger);
   const matchmaking = new MatchmakingService(db, users, matches, draft, notifier, logger);
+  const battle = new BattleService(db, notifier, config, logger);
+  const ranking = new RankingService(db);
+  const history = new HistoryService(db, battle);
   const stats = new StatsService(db);
   const updates = new UpdateService(db);
   const adminFlows = new AdminFlowService(db);
@@ -72,6 +81,9 @@ export function createDependencies(
     matches,
     draft,
     matchmaking,
+    battle,
+    ranking,
+    history,
     stats,
     updates,
     adminFlows,

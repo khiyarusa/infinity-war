@@ -29,6 +29,7 @@ async function run(): Promise<void> {
   let health: { close(): Promise<void> } = { close: async () => undefined };
   let matchmakingBusy = false;
   let draftBusy = false;
+  let battleBusy = false;
   let maintenanceBusy = false;
 
   async function shutdown(signal: string, exitCode = 0): Promise<void> {
@@ -109,6 +110,19 @@ async function run(): Promise<void> {
 
     intervals.push(
       setInterval(() => {
+        if (battleBusy || shuttingDown) return;
+        battleBusy = true;
+        void deps.battle
+          .tick()
+          .catch((error: unknown) => logger.error({ err: error }, 'battle scheduler failed'))
+          .finally(() => {
+            battleBusy = false;
+          });
+      }, config.BATTLE_TICK_INTERVAL_MS),
+    );
+
+    intervals.push(
+      setInterval(() => {
         if (maintenanceBusy || shuttingDown) return;
         maintenanceBusy = true;
         void (async () => {
@@ -140,6 +154,7 @@ async function run(): Promise<void> {
 
   health = startHealthServer(config.HEALTH_HOST, config.HEALTH_PORT, db, logger);
   await deps.draft.reconcileOnStartup();
+  await deps.battle.reconcileOnStartup();
   startIntervals();
 
   await configureBotCommands(bot).catch((error: unknown) => {

@@ -118,5 +118,6 @@ export function renderCompleteCaption(view: DraftView): string {
     ...team(view.opponent, '🔵'),
     '',
     '🏆 <b>THE BATTLE IS NEXT...</b>',
+    '<i>Tap BEGIN BATTLE when both duelists are ready.</i>',
   ].join('\n');
 }

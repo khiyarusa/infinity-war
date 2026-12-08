@@ -9,6 +9,12 @@ export type ParsedCallback =
   | { type: 'menu_home' }
   | { type: 'menu_profile' }
   | { type: 'menu_help' }
+  | { type: 'menu_rank' }
+  | { type: 'menu_history' }
+  | { type: 'battle_start'; matchId: number }
+  | { type: 'rank_page'; page: number }
+  | { type: 'history_page'; page: number }
+  | { type: 'history_view'; resultId: number }
   | { type: 'admin_home' }
   | { type: 'admin_cards'; page: number }
   | { type: 'admin_card'; cardId: number }
@@ -20,6 +26,14 @@ export type ParsedCallback =
   | { type: 'admin_admins_remove'; userId: number }
   | { type: 'admin_admins_remove_confirm'; userId: number }
   | { type: 'admin_search' }
+  | { type: 'admin_matches'; page: number }
+  | { type: 'admin_match'; resultId: number }
+  | { type: 'admin_card_toggle'; cardId: number }
+  | {
+      type: 'admin_card_edit';
+      cardId: number;
+      field: 'name' | 'power' | 'speed' | 'agility';
+    }
   | { type: 'upload_confirm'; sessionId: string }
   | { type: 'upload_confirm_duplicate'; sessionId: string }
   | { type: 'upload_cancel'; sessionId: string }
@@ -37,6 +51,12 @@ export const CallbackData = {
   menuHome: (): string => 'menu:home',
   menuProfile: (): string => 'menu:profile',
   menuHelp: (): string => 'menu:help',
+  menuRank: (): string => 'menu:rank',
+  menuHistory: (): string => 'menu:history',
+  battleStart: (matchId: number): string => `battle:start:${matchId}`,
+  rankPage: (page: number): string => `rank:page:${page}`,
+  historyPage: (page: number): string => `history:page:${page}`,
+  historyView: (resultId: number): string => `history:view:${resultId}`,
   adminHome: (): string => 'admin:home',
   adminCards: (page: number): string => `admin:cards:${page}`,
   adminCard: (cardId: number): string => `admin:card:${cardId}`,
@@ -48,6 +68,11 @@ export const CallbackData = {
   adminAdminsRemove: (userId: number): string => `admin:admins:remove:${userId}`,
   adminAdminsRemoveConfirm: (userId: number): string => `admin:admins:removeok:${userId}`,
   adminSearch: (): string => 'admin:search',
+  adminMatches: (page: number): string => `admin:matches:${page}`,
+  adminMatch: (resultId: number): string => `admin:match:${resultId}`,
+  adminCardToggle: (cardId: number): string => `admin:card:toggle:${cardId}`,
+  adminCardEdit: (cardId: number, field: 'name' | 'power' | 'speed' | 'agility'): string =>
+    `admin:card:edit:${field}:${cardId}`,
   uploadConfirm: (sessionId: string): string => `upload:confirm:${sessionId}`,
   uploadConfirmDuplicate: (sessionId: string): string => `upload:confirmdup:${sessionId}`,
   uploadCancel: (sessionId: string): string => `upload:cancel:${sessionId}`,
@@ -99,6 +124,35 @@ export function parseCallback(data: string): ParsedCallback | null {
     if (parts[1] === 'home') return { type: 'menu_home' };
     if (parts[1] === 'profile') return { type: 'menu_profile' };
     if (parts[1] === 'help') return { type: 'menu_help' };
+    if (parts[1] === 'rank') return { type: 'menu_rank' };
+    if (parts[1] === 'history') return { type: 'menu_history' };
+    return null;
+  }
+
+  if (head === 'battle') {
+    const matchId = id(parts[2]);
+    if (matchId === null || parts[1] !== 'start' || parts.length !== 3) return null;
+    return { type: 'battle_start', matchId };
+  }
+
+  if (head === 'rank') {
+    if (parts[1] !== 'page') return null;
+    const page = parts[2] === undefined ? 0 : id(parts[2]);
+    if (page === null) return null;
+    return { type: 'rank_page', page };
+  }
+
+  if (head === 'history') {
+    if (parts[1] === 'page') {
+      const page = parts[2] === undefined ? 0 : id(parts[2]);
+      if (page === null) return null;
+      return { type: 'history_page', page };
+    }
+    if (parts[1] === 'view') {
+      const resultId = id(parts[2]);
+      if (resultId === null) return null;
+      return { type: 'history_view', resultId };
+    }
     return null;
   }
 
@@ -141,15 +195,41 @@ export function parseCallback(data: string): ParsedCallback | null {
       return { type: 'admin_logs' };
     case 'search':
       return { type: 'admin_search' };
+    case 'matches': {
+      const page = parts[2] === undefined ? 0 : id(parts[2]);
+      if (page === null) return null;
+      return { type: 'admin_matches', page };
+    }
+    case 'match': {
+      const resultId = id(parts[2]);
+      if (resultId === null) return null;
+      return { type: 'admin_match', resultId };
+    }
+    case 'card': {
+      if (parts[2] === 'toggle') {
+        const cardId = id(parts[3]);
+        if (cardId === null) return null;
+        return { type: 'admin_card_toggle', cardId };
+      }
+      if (parts[2] === 'edit') {
+        const field = parts[3];
+        const cardId = id(parts[4]);
+        if (
+          cardId === null ||
+          (field !== 'name' && field !== 'power' && field !== 'speed' && field !== 'agility')
+        ) {
+          return null;
+        }
+        return { type: 'admin_card_edit', cardId, field };
+      }
+      const cardId = id(parts[2]);
+      if (cardId === null) return null;
+      return { type: 'admin_card', cardId };
+    }
     case 'cards': {
       const page = parts[2] === undefined ? 0 : id(parts[2]);
       if (page === null) return null;
       return { type: 'admin_cards', page };
-    }
-    case 'card': {
-      const cardId = id(parts[2]);
-      if (cardId === null) return null;
-      return { type: 'admin_card', cardId };
     }
     case 'admins': {
       if (parts.length === 2) return { type: 'admin_admins' };

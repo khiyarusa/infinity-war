@@ -7,6 +7,7 @@ export type AdminFlowRow = Selectable<AdminFlowsTable>;
 export const ADMIN_FLOWS = {
   cardSearch: 'card_search',
   addAdmin: 'add_admin',
+  cardEdit: 'card_edit',
 } as const;
 
 const FLOW_TTL_MS = 15 * 60_000;

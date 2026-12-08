@@ -138,6 +138,8 @@ const PLAYER_ERRORS: Record<string, string> = {
   INSUFFICIENT_SHARDS: 'That bid exceeds the remaining shard balance.',
   INVALID_BID: 'That bid increment is not valid.',
   CARD_ALREADY_AWARDED: 'This card has already been awarded.',
+  BATTLE_COMPLETED: 'This battle has already been completed.',
+  INVALID_BATTLE: 'This battle snapshot is not valid yet.',
   FORBIDDEN: 'You are not allowed to do that.',
   NOT_FOUND: 'That arena could not be found.',
   DELIVERY_FAILED: 'The arena message could not be posted. Please try again.',

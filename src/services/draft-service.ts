@@ -24,7 +24,7 @@ import type {
 } from '../game/draft-types.js';
 import type { MatchNotifier } from '../game/notifier.js';
 import { assertTransition } from '../game/state-machine.js';
-import { auctionKeyboard, draftClaimKeyboard } from '../keyboards/draft.js';
+import { auctionKeyboard, battleBeginKeyboard, draftClaimKeyboard } from '../keyboards/draft.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 import type { Logger } from '../shared/logger.js';
 import { addSeconds, now } from '../shared/time.js';
@@ -872,7 +872,7 @@ export class DraftService {
         threadId: view.threadId,
         imageFileId,
         caption: renderCompleteCaption(view),
-        keyboard: undefined,
+        keyboard: battleBeginKeyboard(view.matchId),
       };
     }
     if (view.auction) {

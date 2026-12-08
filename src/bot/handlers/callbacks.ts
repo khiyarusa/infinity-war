@@ -11,18 +11,27 @@ import {
   handleQuickLeave,
 } from './duel.js';
 import {
+  handleHistoryPage,
+  handleHistoryView,
   handleMenuHelp,
+  handleMenuHistory,
   handleMenuHome,
   handleMenuProfile,
+  handleMenuRank,
   handleMembershipVerify,
+  handleRankPage,
 } from './player.js';
 import {
   handleAdminAddPrompt,
   handleAdminAdmins,
   handleAdminCard,
+  handleAdminCardEditPrompt,
+  handleAdminCardToggle,
   handleAdminCards,
   handleAdminHome,
   handleAdminLogs,
+  handleAdminMatch,
+  handleAdminMatches,
   handleAdminRemoveConfirm,
   handleAdminRemovePrompt,
   handleAdminSearchPrompt,
@@ -30,6 +39,7 @@ import {
   handleAdminUploadHelp,
 } from './admin.js';
 import { handleUploadCancel, handleUploadConfirm } from './upload.js';
+import { handleBattleStart } from './battle.js';
 
 export async function handleCallback(ctx: Context, deps: AppDependencies): Promise<void> {
   const data = ctx.callbackQuery?.data;
@@ -72,6 +82,24 @@ export async function handleCallback(ctx: Context, deps: AppDependencies): Promi
       case 'menu_help':
         await handleMenuHelp(ctx, deps);
         return;
+      case 'menu_rank':
+        await handleMenuRank(ctx, deps);
+        return;
+      case 'menu_history':
+        await handleMenuHistory(ctx, deps);
+        return;
+      case 'rank_page':
+        await handleRankPage(ctx, parsed.page, deps);
+        return;
+      case 'history_page':
+        await handleHistoryPage(ctx, parsed.page, deps);
+        return;
+      case 'history_view':
+        await handleHistoryView(ctx, parsed.resultId, deps);
+        return;
+      case 'battle_start':
+        await handleBattleStart(ctx, parsed.matchId, deps);
+        return;
       case 'upload_confirm':
         await handleUploadConfirm(ctx, parsed.sessionId, false, deps);
         return;
@@ -113,6 +141,18 @@ export async function handleCallback(ctx: Context, deps: AppDependencies): Promi
         return;
       case 'admin_search':
         await handleAdminSearchPrompt(ctx, deps);
+        return;
+      case 'admin_matches':
+        await handleAdminMatches(ctx, parsed.page, deps);
+        return;
+      case 'admin_match':
+        await handleAdminMatch(ctx, parsed.resultId, deps);
+        return;
+      case 'admin_card_toggle':
+        await handleAdminCardToggle(ctx, parsed.cardId, deps);
+        return;
+      case 'admin_card_edit':
+        await handleAdminCardEditPrompt(ctx, parsed.cardId, parsed.field, deps);
         return;
       default: {
         const exhaustive: never = parsed;

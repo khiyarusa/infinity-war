@@ -6,10 +6,13 @@ import {
   adminAddAdminKeyboard,
   adminAdminsKeyboard,
   adminBackKeyboard,
+  adminCardEditKeyboard,
   adminCardKeyboard,
   adminCardsKeyboard,
   adminHomeKeyboard,
   adminLogsKeyboard,
+  adminMatchDetailKeyboard,
+  adminMatchesKeyboard,
   adminRemoveConfirmKeyboard,
   adminSearchPromptKeyboard,
   adminSearchResultsKeyboard,
@@ -28,9 +31,13 @@ import {
   renderAddAdminSuccess,
   renderAdminHome,
   renderAdminLogs,
+  renderAdminMatchDetail,
+  renderAdminMatches,
   renderAdmins,
   renderAdminStats,
   renderCardDetail,
+  renderCardEditPrompt,
+  renderCardEditSuccess,
   renderCardsPage,
   renderNoAdminAccess,
   renderRemoveAdminConfirm,
@@ -39,6 +46,7 @@ import {
   renderSearchResults,
   renderUploadHelp,
 } from '../../views/admin.js';
+import { parseCardStat } from '../../shared/validation.js';
 
 async function renderHome(
   ctx: Context,
@@ -105,7 +113,7 @@ export async function handleAdminCards(
     ctx,
     deps,
     renderCardsPage(result),
-    adminCardsKeyboard(result.page, totalPages),
+    adminCardsKeyboard(result.page, totalPages, result.cards),
   );
 }
 
@@ -123,7 +131,79 @@ export async function handleAdminCard(
     return;
   }
   const page = Math.max(0, Math.floor((cardId - 1) / 5));
-  await editCallbackMessage(ctx, deps, renderCardDetail(card), adminCardKeyboard(page));
+  await editCallbackMessage(ctx, deps, renderCardDetail(card), adminCardKeyboard(page, card));
+}
+
+export async function handleAdminCardToggle(
+  ctx: Context,
+  cardId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'cards.manage');
+  const card = await deps.cards.requireById(cardId);
+  const updated = await deps.cards.setActive(cardId, !card.is_active);
+  await deps.permissions.logAction(
+    userId,
+    updated.is_active ? 'card.activate' : 'card.deactivate',
+    'card',
+    String(cardId),
+    { previous: card.is_active, next: updated.is_active },
+  );
+  const page = Math.max(0, Math.floor((cardId - 1) / 5));
+  await editCallbackMessage(ctx, deps, renderCardDetail(updated), adminCardKeyboard(page, updated));
+  await answerCallback(ctx, updated.is_active ? '✅ کارت فعال شد.' : '⛔️ کارت غیرفعال شد.');
+}
+
+export async function handleAdminCardEditPrompt(
+  ctx: Context,
+  cardId: number,
+  field: 'name' | 'power' | 'speed' | 'agility',
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'cards.manage');
+  const card = await deps.cards.requireById(cardId);
+  const page = Math.max(0, Math.floor((cardId - 1) / 5));
+  await deps.adminFlows.set(
+    userId,
+    ctx.chat?.id ?? userId,
+    ctx.callbackQuery?.message?.message_id ?? null,
+    ADMIN_FLOWS.cardEdit,
+    JSON.stringify({ cardId, field }),
+  );
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderCardEditPrompt(card, field),
+    adminCardEditKeyboard(page, cardId),
+  );
+}
+
+export async function handleAdminMatches(
+  ctx: Context,
+  page: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'matches.view');
+  const data = await deps.history.listAdminHistory(page, 10);
+  await editCallbackMessage(ctx, deps, renderAdminMatches(data), adminMatchesKeyboard(data));
+}
+
+export async function handleAdminMatch(
+  ctx: Context,
+  resultId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'matches.view');
+  const report = await deps.history.getAdminHistoryDetail(resultId);
+  await editCallbackMessage(ctx, deps, renderAdminMatchDetail(report), adminMatchDetailKeyboard(0));
 }
 
 export async function handleAdminUploadHelp(ctx: Context, deps: AppDependencies): Promise<void> {
@@ -263,12 +343,65 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
       if (flow.message_id) {
         await deps.api.editMessageText(flow.chat_id, flow.message_id, resultText, {
           ...replyOptions,
-          reply_markup: adminSearchResultsKeyboard(),
+          reply_markup: adminSearchResultsKeyboard(cards),
         });
       } else {
         await deps.api.sendMessage(flow.chat_id, resultText, {
           ...replyOptions,
-          reply_markup: adminSearchResultsKeyboard(),
+          reply_markup: adminSearchResultsKeyboard(cards),
+        });
+      }
+      return true;
+    }
+
+    if (flow.flow === ADMIN_FLOWS.cardEdit) {
+      await deps.permissions.requirePermission(ctx.from.id, 'cards.manage');
+      let payload: { cardId?: unknown; field?: unknown };
+      try {
+        payload = JSON.parse(flow.payload ?? '{}') as { cardId?: unknown; field?: unknown };
+      } catch {
+        await deps.adminFlows.clear(ctx.from.id);
+        return true;
+      }
+      const cardId = typeof payload.cardId === 'number' ? payload.cardId : null;
+      const field =
+        payload.field === 'name' ||
+        payload.field === 'power' ||
+        payload.field === 'speed' ||
+        payload.field === 'agility'
+          ? payload.field
+          : null;
+      if (cardId === null || field === null) {
+        await deps.adminFlows.clear(ctx.from.id);
+        return true;
+      }
+      const card = await deps.cards.requireById(cardId);
+      const updated =
+        field === 'name'
+          ? await deps.cards.updateCard(cardId, { name: text })
+          : await deps.cards.updateCard(cardId, {
+              [field]: parseCardStat(
+                text,
+                field === 'power' ? 'قدرت' : field === 'speed' ? 'سرعت' : 'چابکی',
+              ),
+            });
+      await deps.permissions.logAction(ctx.from.id, 'card.update', 'card', String(cardId), {
+        field,
+        before: field === 'name' ? card.name : card[field],
+        after: field === 'name' ? updated.name : updated[field],
+      });
+      await deps.adminFlows.clear(ctx.from.id);
+      const page = Math.max(0, Math.floor((cardId - 1) / 5));
+      const success = renderCardEditSuccess(updated);
+      if (flow.message_id) {
+        await deps.api.editMessageText(flow.chat_id, flow.message_id, success, {
+          ...replyOptions,
+          reply_markup: adminCardKeyboard(page, updated),
+        });
+      } else {
+        await deps.api.sendMessage(flow.chat_id, success, {
+          ...replyOptions,
+          reply_markup: adminCardKeyboard(page, updated),
         });
       }
       return true;
@@ -310,6 +443,44 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
   } catch (error) {
     deps.logger.warn({ err: error, adminId: ctx.from.id }, 'admin flow failed');
     const message = adminFacingError(error);
+    if (flow.flow === ADMIN_FLOWS.cardEdit) {
+      try {
+        const payload = JSON.parse(flow.payload ?? '{}') as { cardId?: unknown; field?: unknown };
+        const cardId = typeof payload.cardId === 'number' ? payload.cardId : null;
+        const field =
+          payload.field === 'name' ||
+          payload.field === 'power' ||
+          payload.field === 'speed' ||
+          payload.field === 'agility'
+            ? payload.field
+            : null;
+        if (cardId !== null && field !== null) {
+          const card = await deps.cards.getById(cardId);
+          if (card) {
+            const page = Math.max(0, Math.floor((cardId - 1) / 5));
+            const text = `⚠️ ${message}\n\n${renderCardEditPrompt(card, field)}`;
+            if (flow.message_id) {
+              await deps.api
+                .editMessageText(flow.chat_id, flow.message_id, text, {
+                  parse_mode: 'HTML',
+                  reply_markup: adminCardEditKeyboard(page, cardId),
+                })
+                .catch(() => undefined);
+            } else {
+              await deps.api
+                .sendMessage(flow.chat_id, text, {
+                  parse_mode: 'HTML',
+                  reply_markup: adminCardEditKeyboard(page, cardId),
+                })
+                .catch(() => undefined);
+            }
+            return true;
+          }
+        }
+      } catch {
+        // Fall through to the generic error panel.
+      }
+    }
     if (flow.message_id) {
       await deps.api
         .editMessageText(flow.chat_id, flow.message_id, `⚠️ ${message}`, {

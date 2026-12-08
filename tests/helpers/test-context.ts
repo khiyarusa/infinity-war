@@ -5,13 +5,16 @@ import { createDatabase, connectionFromUrl, type Database } from '../../src/data
 import { migrateToLatest } from '../../src/database/migrator.js';
 import { loadConfig, type AppConfig } from '../../src/config/env.js';
 import { AdminFlowService } from '../../src/services/admin-flow-service.js';
+import { BattleService } from '../../src/services/battle-service.js';
 import { CardService } from '../../src/services/card-service.js';
 import { ConfigService } from '../../src/services/config-service.js';
 import { DraftService } from '../../src/services/draft-service.js';
+import { HistoryService } from '../../src/services/history-service.js';
 import { MatchService } from '../../src/services/match-service.js';
 import { MatchmakingService } from '../../src/services/matchmaking-service.js';
 import { MembershipService } from '../../src/services/membership-service.js';
 import { PermissionService } from '../../src/services/permission-service.js';
+import { RankingService } from '../../src/services/ranking-service.js';
 import { StatsService } from '../../src/services/stats-service.js';
 import { UpdateService } from '../../src/services/update-service.js';
 import { UploadService } from '../../src/services/upload-service.js';
@@ -42,6 +45,9 @@ const MUTABLE_TABLES = [
   'bot_config',
   'admin_actions',
   'xp_transactions',
+  'player_rating_history',
+  'battle_rounds',
+  'battle_results',
   'auction_bids',
   'match_card_transactions',
   'match_cards',
@@ -135,6 +141,9 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
   const matches = new MatchService(db, users, notifier, config, logger);
   const draft = new DraftService(db, cards, notifier, config, logger);
   const matchmaking = new MatchmakingService(db, users, matches, draft, notifier, logger);
+  const battle = new BattleService(db, notifier, config, logger);
+  const ranking = new RankingService(db);
+  const history = new HistoryService(db, battle);
   const stats = new StatsService(db);
   const updates = new UpdateService(db);
   const adminFlows = new AdminFlowService(db);
@@ -154,6 +163,9 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
     matches,
     draft,
     matchmaking,
+    battle,
+    ranking,
+    history,
     stats,
     updates,
     adminFlows,

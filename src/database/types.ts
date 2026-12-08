@@ -18,8 +18,10 @@ export interface PlayerProfilesTable {
   matches_played: number;
   wins: number;
   losses: number;
+  draws: number;
   current_streak: number;
   best_streak: number;
+  rating: number;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
 }
@@ -118,6 +120,7 @@ export interface MatchesTable {
   fallback_user_id: number | null;
   draft_started_at: Date | null;
   draft_completed_at: Date | null;
+  battle_started_at: Date | null;
   draft_lock_until: Date | null;
   draft_last_ui_at: Date | null;
   created_by: number;
@@ -257,6 +260,69 @@ export interface MatchCardTransactionsTable {
   created_at: Generated<Date>;
 }
 
+export interface BattleResultsTable {
+  id: Generated<number>;
+  match_id: number;
+  challenger_id: number;
+  opponent_id: number;
+  ruleset_version: number;
+  outcome: string;
+  winner_user_id: number | null;
+  loser_user_id: number | null;
+  challenger_points: number;
+  opponent_points: number;
+  challenger_score: number;
+  opponent_score: number;
+  challenger_xp: number;
+  opponent_xp: number;
+  challenger_rating_before: number;
+  challenger_rating_change: number;
+  challenger_rating_after: number;
+  opponent_rating_before: number;
+  opponent_rating_change: number;
+  opponent_rating_after: number;
+  finalized_at: Generated<Date>;
+  ui_rendered_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface BattleRoundsTable {
+  id: Generated<number>;
+  battle_result_id: number;
+  round_number: number;
+  profile: string;
+  challenger_card_id: number;
+  opponent_card_id: number;
+  challenger_name: string;
+  opponent_name: string;
+  challenger_image_file_id: string;
+  opponent_image_file_id: string;
+  challenger_power: number;
+  challenger_speed: number;
+  challenger_agility: number;
+  opponent_power: number;
+  opponent_speed: number;
+  opponent_agility: number;
+  challenger_score: number;
+  opponent_score: number;
+  winner_user_id: number | null;
+  challenger_points: number;
+  opponent_points: number;
+  narrative: string;
+  created_at: Generated<Date>;
+}
+
+export interface PlayerRatingHistoryTable {
+  id: Generated<number>;
+  match_id: number;
+  user_id: number;
+  previous_rating: number;
+  rating_change: number;
+  new_rating: number;
+  ruleset_version: number;
+  applied_at: Generated<Date>;
+}
+
 export interface XpTransactionsTable {
   id: Generated<number>;
   user_id: number;
@@ -321,6 +387,9 @@ export interface DB {
   auctions: AuctionsTable;
   auction_bids: AuctionBidsTable;
   match_card_transactions: MatchCardTransactionsTable;
+  battle_results: BattleResultsTable;
+  battle_rounds: BattleRoundsTable;
+  player_rating_history: PlayerRatingHistoryTable;
   xp_transactions: XpTransactionsTable;
   admin_actions: AdminActionsTable;
   bot_config: BotConfigTable;
@@ -336,5 +405,8 @@ export type MatchDeckRow = Selectable<MatchDeckTable>;
 export type AuctionRow = Selectable<AuctionsTable>;
 export type MatchCardRow = Selectable<MatchCardsTable>;
 export type MatchBudgetRow = Selectable<MatchBudgetsTable>;
+export type BattleResultRow = Selectable<BattleResultsTable>;
+export type BattleRoundRow = Selectable<BattleRoundsTable>;
+export type RatingHistoryRow = Selectable<PlayerRatingHistoryTable>;
 export type UploadSessionRow = Selectable<CardUploadSessionsTable>;
 export type QueueRow = Selectable<MatchmakingQueueTable>;

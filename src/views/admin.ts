@@ -1,4 +1,6 @@
 import type { CardPage, DuplicateMatch } from '../services/card-service.js';
+import type { BattleReport } from '../game/battle-report.js';
+import type { HistoryPage } from '../services/history-service.js';
 import type { UploadSettings } from '../services/config-service.js';
 import type { AdminStats } from '../services/stats-service.js';
 import type { AdminActionLog, AdminEntry } from '../services/permission-service.js';
@@ -64,6 +66,7 @@ export function renderCardDetail(card: CardRow): string {
     '',
     `نام: <b>${escapeHtml(card.name)}</b>`,
     statLine(card.power, card.speed, card.agility),
+    `وضعیت: <b>${card.is_active ? '✅ فعال' : '⛔️ غیرفعال'}</b>`,
     '',
     `📅 ثبت: ${faDate(card.created_at)}`,
     `🆔 شناسه یکتای تصویر: <code>${escapeHtml(truncate(card.image_file_unique_id, 32))}</code>`,
@@ -255,6 +258,103 @@ export function renderRemoveAdminSuccess(entry: AdminEntry): string {
     '✅ <b>مدیر حذف شد</b>',
     '',
     `<b>${escapeHtml(entry.firstName)}</b> دیگر دسترسی مدیریت ندارد.`,
+  ].join('\n');
+}
+
+export function renderCardEditPrompt(
+  card: CardRow,
+  field: 'name' | 'power' | 'speed' | 'agility',
+): string {
+  const labels = {
+    name: 'نام کاراکتر',
+    power: 'قدرت',
+    speed: 'سرعت',
+    agility: 'چابکی',
+  } as const;
+  return [
+    '✏️ <b>ویرایش کارت</b>',
+    '',
+    `🃏 کارت #${card.id} · <b>${escapeHtml(card.name)}</b>`,
+    '',
+    `مقدار جدید <b>${labels[field]}</b> را ارسال کنید.`,
+    field === 'name'
+      ? 'نام باید بین ۲ تا ۸۰ نویسه باشد.'
+      : 'مقدار باید عدد صحیح بین ۱ تا ۱۰۰ باشد.',
+    '',
+    '<i>برای انصراف از دکمه زیر استفاده کنید.</i>',
+  ].join('\n');
+}
+
+export function renderCardEditSuccess(card: CardRow): string {
+  return [
+    '✅ <b>کارت بروزرسانی شد</b>',
+    '',
+    `🃏 #${card.id} · <b>${escapeHtml(card.name)}</b>`,
+    statLine(card.power, card.speed, card.agility),
+    `وضعیت: <b>${card.is_active ? '✅ فعال' : '⛔️ غیرفعال'}</b>`,
+    '',
+    '<i>این تغییر روی snapshot مسابقات قبلی اثری ندارد.</i>',
+  ].join('\n');
+}
+
+export function renderAdminMatches(page: HistoryPage): string {
+  const lines = page.entries.map((entry) => {
+    const outcome =
+      entry.rawOutcome === 'draw'
+        ? 'تساوی'
+        : entry.rawOutcome === 'challenger_win'
+          ? `برد ${entry.challengerName}`
+          : `برد ${entry.opponentName}`;
+    return `#${entry.resultId} · ${escapeHtml(entry.challengerName)} vs ${escapeHtml(entry.opponentName)}\n  ${escapeHtml(outcome)} · ${entry.challengerPoints}–${entry.opponentPoints} · ${faDate(entry.finalizedAt)}`;
+  });
+  return [
+    '🗂 <b>تاریخچه مسابقات کامل‌شده</b>',
+    `صفحه <b>${page.page + 1}</b> از <b>${page.totalPages}</b> · مجموع: <b>${page.total}</b>`,
+    '',
+    ...(lines.length > 0 ? lines : ['<i>هنوز مسابقه‌ای کامل نشده است.</i>']),
+  ].join('\n');
+}
+
+export function renderAdminMatchDetail(report: BattleReport): string {
+  const winner =
+    report.winnerUserId === null
+      ? 'تساوی'
+      : report.winnerUserId === report.challenger.id
+        ? report.challenger.name
+        : report.opponent.name;
+  const teams = (player: typeof report.challenger): string[] => [
+    `<b>${escapeHtml(player.name)}</b> — ${player.points} امتیاز · امتیاز تجمعی ${player.score}`,
+    ...player.cards
+      .slice()
+      .sort((left, right) => left.slot - right.slot)
+      .map(
+        (card) =>
+          `${card.slot}. ${escapeHtml(card.name)} · ⚡${card.power} 💨${card.speed} 🏃${card.agility}`,
+      ),
+  ];
+  const rounds = report.rounds.map((round) => {
+    const mark =
+      round.winnerUserId === null
+        ? '🤝'
+        : round.winnerUserId === report.challenger.id
+          ? '🔴'
+          : '🔵';
+    return `R${round.round} ${round.profileIcon} ${round.challengerScore}–${round.opponentScore} ${mark} · ${round.challengerPoints}–${round.opponentPoints}`;
+  });
+  return [
+    `🏁 <b>نتیجه مسابقه #${report.matchId}</b>`,
+    `برنده: <b>${escapeHtml(winner)}</b> · Ruleset v${report.rulesetVersion}`,
+    `⏱ ${faDate(report.finalizedAt)}`,
+    '',
+    ...teams(report.challenger),
+    '',
+    ...teams(report.opponent),
+    '',
+    '━━━━━━━━━━━━━━',
+    ...rounds,
+    '',
+    `📈 ${escapeHtml(report.challenger.name)}: ${report.challenger.ratingChange >= 0 ? '+' : ''}${report.challenger.ratingChange} · +${report.challenger.xpAwarded} XP`,
+    `📈 ${escapeHtml(report.opponent.name)}: ${report.opponent.ratingChange >= 0 ? '+' : ''}${report.opponent.ratingChange} · +${report.opponent.xpAwarded} XP`,
   ].join('\n');
 }
 

@@ -11,6 +11,14 @@ export function draftClaimKeyboard(matchId: number, position: number): InlineKey
   };
 }
 
+export function battleBeginKeyboard(matchId: number): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [{ text: '⚔️ BEGIN BATTLE', callback_data: CallbackData.battleStart(matchId) }],
+    ],
+  };
+}
+
 export function auctionKeyboard(view: DraftView): InlineKeyboardMarkup | undefined {
   const auction = view.auction;
   if (!auction) return undefined;

@@ -7,6 +7,9 @@ import {
   membershipVerifiedKeyboard,
   profileKeyboard,
 } from '../../keyboards/player.js';
+import { historyDetailKeyboard, historyKeyboard, rankKeyboard } from '../../keyboards/social.js';
+import { renderHistoryDetail, renderHistoryList } from '../../views/history.js';
+import { renderLeaderboard } from '../../views/ranking.js';
 import {
   answerCallback,
   editCallbackMessage,
@@ -87,6 +90,75 @@ export async function handleMenuProfile(ctx: Context, deps: AppDependencies): Pr
 
 export async function handleMenuHelp(ctx: Context, deps: AppDependencies): Promise<void> {
   await editCallbackMessage(ctx, deps, renderHelp(), helpKeyboard());
+}
+
+export async function handleRank(ctx: Context, deps: AppDependencies, page = 0): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  const data = await deps.ranking.getLeaderboard(page, 10);
+  await replyHtml(ctx, renderLeaderboard(data, user.telegram_id), rankKeyboard(data));
+}
+
+export async function handleRankPage(
+  ctx: Context,
+  page: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  const data = await deps.ranking.getLeaderboard(page, 10);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderLeaderboard(data, user.telegram_id),
+    rankKeyboard(data),
+  );
+}
+
+export async function handleMenuRank(ctx: Context, deps: AppDependencies): Promise<void> {
+  await handleRankPage(ctx, 0, deps);
+}
+
+export async function handleHistory(ctx: Context, deps: AppDependencies, page = 0): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  const data = await deps.history.listPlayerHistory(user.telegram_id, page, 8);
+  await replyHtml(
+    ctx,
+    renderHistoryList(data, user.telegram_id),
+    historyKeyboard(data, data.entries, user.telegram_id),
+  );
+}
+
+export async function handleHistoryPage(
+  ctx: Context,
+  page: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  const data = await deps.history.listPlayerHistory(user.telegram_id, page, 8);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderHistoryList(data, user.telegram_id),
+    historyKeyboard(data, data.entries, user.telegram_id),
+  );
+}
+
+export async function handleMenuHistory(ctx: Context, deps: AppDependencies): Promise<void> {
+  await handleHistoryPage(ctx, 0, deps);
+}
+
+export async function handleHistoryView(
+  ctx: Context,
+  resultId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  const report = await deps.history.getPlayerHistoryDetail(resultId, user.telegram_id);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderHistoryDetail(report, user.telegram_id),
+    historyDetailKeyboard(0),
+  );
 }
 
 export async function handleMembershipVerify(ctx: Context, deps: AppDependencies): Promise<void> {

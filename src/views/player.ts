@@ -1,4 +1,5 @@
 import { GAME_ICON, SHARDS_PER_MATCH, SHARD_SYMBOL, TEAM_SIZE } from '../game/constants.js';
+import { levelFromXp, progressBar, winRate } from '../game/progression.js';
 import type { MembershipSettings } from '../services/config-service.js';
 import type { PlayerProfile } from '../services/user-service.js';
 import { escapeHtml, safeDisplayName } from '../shared/html.js';
@@ -35,14 +36,19 @@ export function renderHelp(): string {
     `Each duelist receives <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b>. Anime cards appear one by one; claim them or outbid your rival in live auctions. Every team is built from <b>${TEAM_SIZE} cards</b>.`,
     '',
     '<b>3 · Fight with skill</b>',
-    'Battles are deterministic. Power, speed, and agility decide the outcome — never dice, luck, or hidden rolls.',
+    'Battles are deterministic. Five rounds: balanced, power-focused, speed-focused, agility-focused, then balanced again.',
+    'Higher round points win. Aggregate combat score breaks a points tie. An exact tie is an official draw.',
+    '',
+    '<b>Progression</b>',
+    '⭐ Victory 100 XP · Defeat 40 XP · Draw 60 XP.',
+    '🏅 Competitive rating starts at 1000 and updates once per completed match.',
     '',
     '<b>Good to know</b>',
     '🃏 Cards exist only inside their match.',
     '◆ Unused shards vanish when the duel ends.',
     '🔒 Cards are never permanently owned by players.',
     '',
-    '<i>Commands: /duel · /fight · /profile · /help</i>',
+    '<i>Commands: /duel · /fight · /profile · /rank · /history · /help</i>',
   ].join('\n');
 }
 
@@ -51,23 +57,30 @@ export function renderProfile(profile: PlayerProfile): string {
     .filter(Boolean)
     .join(' ')
     .trim();
-  const winRate =
-    profile.profile.matches_played > 0
-      ? Math.round((profile.profile.wins / profile.profile.matches_played) * 100)
-      : 0;
+  const level = levelFromXp(profile.profile.xp);
+  const rate = winRate(profile.profile.wins, profile.profile.matches_played);
+  const joined = new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(profile.user.created_at);
   return [
     '🏆 <b>PLAYER PROFILE</b>',
     '<i>Super Nova · Duelist Record</i>',
     '',
     `👤 <b>${safeDisplayName(name)}</b>`,
-    profile.user.username
-      ? `🔗 @${escapeHtml(profile.user.username)}`
-      : `🆔 <code>${profile.user.telegram_id}</code>`,
+    profile.user.username ? `🔗 @${escapeHtml(profile.user.username)}` : '<i>Private duelist</i>',
     '',
-    `⭐ Level <b>${profile.profile.level}</b> · ✨ <b>${profile.profile.xp}</b> XP`,
-    `⚔️ Matches <b>${profile.profile.matches_played}</b>`,
-    `🏅 Wins <b>${profile.profile.wins}</b> · Losses <b>${profile.profile.losses}</b> · Rate <b>${winRate}%</b>`,
+    `⭐ Level <b>${level.level}</b> · ✨ <b>${profile.profile.xp}</b> XP`,
+    `${progressBar(level.xpIntoLevel, level.xpForNextLevel)} ${level.xpIntoLevel}/${level.xpForNextLevel} XP`,
+    `🏅 Rating <b>${profile.profile.rating}</b>`,
+    '',
+    `⚔️ Matches <b>${profile.profile.matches_played}</b> · Win rate <b>${rate}%</b>`,
+    `🟢 Wins <b>${profile.profile.wins}</b> · 🔴 Losses <b>${profile.profile.losses}</b> · ⚪️ Draws <b>${profile.profile.draws}</b>`,
     `🔥 Current streak <b>${profile.profile.current_streak}</b> · Best <b>${profile.profile.best_streak}</b>`,
+    '',
+    `📅 Member since <b>${joined}</b>`,
     '',
     '<i>Your legend is written one duel at a time.</i>',
   ].join('\n');

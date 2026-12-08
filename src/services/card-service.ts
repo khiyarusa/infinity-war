@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import type { Database } from '../database/client.js';
 import type { CardRow } from '../database/types.js';
 import { ConflictError, NotFoundError, ValidationError } from '../shared/errors.js';
-import { assertStatValue, normalizeCardName } from '../shared/validation.js';
+import { assertStatValue, normalizeCardName, validateCardName } from '../shared/validation.js';
 
 export interface DuplicateMatch {
   card: CardRow;
@@ -190,6 +190,61 @@ export class CardService {
       .selectAll()
       .where('id', '=', cardId)
       .executeTakeFirstOrThrow();
+  }
+
+  async setActive(cardId: number, active: boolean): Promise<CardRow> {
+    const updated = await this.db
+      .updateTable('cards')
+      .set({ is_active: active ? 1 : 0, updated_at: new Date() })
+      .where('id', '=', cardId)
+      .executeTakeFirst();
+    if (Number(updated.numUpdatedRows) !== 1) {
+      throw new NotFoundError('Card was not found');
+    }
+    return this.requireById(cardId);
+  }
+
+  async updateCard(
+    cardId: number,
+    patch: { name?: string; power?: number; speed?: number; agility?: number },
+  ): Promise<CardRow> {
+    const values: {
+      name?: string;
+      normalized_name?: string;
+      power?: number;
+      speed?: number;
+      agility?: number;
+      updated_at: Date;
+    } = { updated_at: new Date() };
+    if (patch.name !== undefined) {
+      const name = validateCardName(patch.name);
+      values.name = name;
+      values.normalized_name = normalizeCardName(name);
+    }
+    if (patch.power !== undefined) {
+      assertStatValue(patch.power, 'قدرت');
+      values.power = patch.power;
+    }
+    if (patch.speed !== undefined) {
+      assertStatValue(patch.speed, 'سرعت');
+      values.speed = patch.speed;
+    }
+    if (patch.agility !== undefined) {
+      assertStatValue(patch.agility, 'چابکی');
+      values.agility = patch.agility;
+    }
+    if (Object.keys(values).length === 1) {
+      throw new ValidationError('No card fields were provided');
+    }
+    const updated = await this.db
+      .updateTable('cards')
+      .set(values)
+      .where('id', '=', cardId)
+      .executeTakeFirst();
+    if (Number(updated.numUpdatedRows) !== 1) {
+      throw new NotFoundError('Card was not found');
+    }
+    return this.requireById(cardId);
   }
 
   async list(page = 0, pageSize = 5): Promise<CardPage> {
