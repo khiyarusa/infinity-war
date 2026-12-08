@@ -651,7 +651,7 @@ export function renderResetResult(summary: ResetSummary): string {
     `🃏 کارت‌های حذف‌شده: <b>${summary.cardsDeleted}</b>`,
     `⚔️ مسابقات حذف‌شده: <b>${summary.matchesDeleted}</b>`,
     `📤 آپلودهای حذف‌شده: <b>${summary.uploadSessionsDeleted}</b>`,
-    `🖼 پیام‌های آرشیو پاک‌شده: <b>${summary.archiveMessages}</b>`,
+    `🖼 پیام‌های آرشیو بررسی‌شده: <b>${summary.archiveMessages}</b>`,
     `🛡 مدیران حفظ‌شده: <b>${summary.adminsPreserved}</b>`,
     '',
     `<i>${BRAND_NAME_UPPER} آماده یک شروع تازه است.</i>`,
