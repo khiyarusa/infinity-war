@@ -31,6 +31,7 @@ export class RankingService {
     const totalRow = await this.db
       .selectFrom('player_profiles')
       .select((eb) => eb.fn.countAll<number>().as('count'))
+      .where('matches_played', '>', 0)
       .executeTakeFirst();
     const total = Number(totalRow?.count ?? 0);
     const totalPages = Math.max(1, Math.ceil(total / safeSize));
@@ -49,6 +50,7 @@ export class RankingService {
         'u.last_name',
         'u.username',
       ])
+      .where('p.matches_played', '>', 0)
       .orderBy('p.rating', 'desc')
       .orderBy('p.wins', 'desc')
       .orderBy('p.xp', 'desc')

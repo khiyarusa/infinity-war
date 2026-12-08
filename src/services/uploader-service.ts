@@ -103,6 +103,11 @@ export class UploaderService {
           activeCards: activeByUser.get(user.telegram_id) ?? 0,
         };
       })
+      .filter(
+        (entry) =>
+          entry.hasUploaderRole ||
+          (!entry.roles.includes('owner') && !entry.roles.includes('admin')),
+      )
       .sort((left, right) => displayName(left.user).localeCompare(displayName(right.user), 'fa'));
   }
 

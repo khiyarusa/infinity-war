@@ -367,7 +367,8 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
     expect(leaderboard.entries[0]?.rating).toBe(1016);
     const firstPage = await ctx.deps.ranking.getLeaderboard(0, 1);
     expect(firstPage.entries).toHaveLength(1);
-    expect(firstPage.totalPages).toBeGreaterThan(1);
+    expect(firstPage.entries[0]?.userId).toBe(setup.challenger);
+    expect(firstPage.total).toBe(2);
     const adminHistory = await ctx.deps.history.listAdminHistory(0, 10);
     expect(adminHistory.entries[0]?.resultId).toBe(result.id);
     expect(adminHistory.entries[0]?.challengerName).toBe('Challenger');
