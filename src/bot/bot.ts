@@ -70,7 +70,7 @@ export function createBot(token: string, deps: AppDependencies): Bot {
   bot.command('rank', (ctx) => handleRank(ctx, deps));
   bot.command('history', (ctx) => handleHistory(ctx, deps));
   bot.command('admin', (ctx) => handleAdminCommand(ctx, deps));
-  bot.command('upload_card', (ctx) => handleUploadCardCommand(ctx, deps));
+  bot.command('ucard', (ctx) => handleUploadCardCommand(ctx, deps));
 
   bot.on('message:photo', (ctx) => handleUploadPhotoMessage(ctx, deps));
 

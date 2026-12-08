@@ -39,6 +39,21 @@ describe('callback data', () => {
     [CallbackData.adminMatches(0), { type: 'admin_matches', page: 0 }],
     [CallbackData.adminMatches(1), { type: 'admin_matches', page: 1 }],
     [CallbackData.adminMatch(9), { type: 'admin_match', resultId: 9 }],
+    [CallbackData.adminUploaders(), { type: 'admin_uploaders' }],
+    [CallbackData.adminUploader(9), { type: 'admin_uploader', userId: 9 }],
+    [CallbackData.adminUploaderAdd(), { type: 'admin_uploader_add' }],
+    [CallbackData.adminUploaderAddConfirm(9), { type: 'admin_uploader_add_confirm', userId: 9 }],
+    [CallbackData.adminUploaderRemove(9), { type: 'admin_uploader_remove', userId: 9 }],
+    [
+      CallbackData.adminUploaderRemoveConfirm(9),
+      { type: 'admin_uploader_remove_confirm', userId: 9 },
+    ],
+    [CallbackData.adminUploaderCards(9, 0), { type: 'admin_uploader_cards', userId: 9, page: 0 }],
+    [CallbackData.adminUploaderPurge(9), { type: 'admin_uploader_purge', userId: 9 }],
+    [
+      CallbackData.adminUploaderPurgeConfirm(9),
+      { type: 'admin_uploader_purge_confirm', userId: 9 },
+    ],
     [CallbackData.adminCardToggle(9), { type: 'admin_card_toggle', cardId: 9 }],
     [
       CallbackData.adminCardEdit(9, 'power'),

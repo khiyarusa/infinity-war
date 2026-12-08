@@ -12,13 +12,11 @@ export function renderLobby(view: MatchView): string {
     `${GAME_ICON} <b>DUEL CHALLENGE</b>`,
     '<i>Super Nova · Group Arena</i>',
     '',
-    `👑 ${name(view.challenger.name)} is looking for a worthy opponent.`,
+    `${name(view.challenger.name)} is waiting for an opponent.`,
     '',
-    `◆ Budget <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b>`,
-    `🃏 Team limit <b>${TEAM_SIZE} Cards</b>`,
-    '⚔️ Winner takes the glory',
+    `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> each · 🃏 <b>${TEAM_SIZE} Cards</b> · ⚔️ <b>5 Rounds</b>`,
     '',
-    '<i>Tap ACCEPT CHALLENGE to enter the arena.</i>',
+    '<i>Tap ACCEPT CHALLENGE to enter.</i>',
     `<code>Arena #${view.matchId}</code>`,
   ].join('\n');
 }
@@ -32,12 +30,11 @@ export function renderAccepted(view: MatchView): string {
     '🆚',
     `🥷 ${name(view.opponent?.name ?? 'Opponent')}`,
     '',
-    'Both duelists are locked in. No one else can enter this arena.',
+    'Both duelists are locked in.',
     '',
-    `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> match budget each`,
-    `🃏 <b>${TEAM_SIZE}-card</b> teams`,
+    `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> each · 🃏 <b>${TEAM_SIZE} Cards</b> · ⚔️ <b>5 Rounds</b>`,
     '',
-    '<i>The arena will continue in this message.</i>',
+    '<i>The draft begins now.</i>',
     `<code>Arena #${view.matchId}</code>`,
   ].join('\n');
 }
@@ -76,12 +73,11 @@ export function renderQuickMatch(view: MatchView): string {
     '🆚',
     `🥷 ${name(view.opponent?.name ?? 'Opponent')}`,
     '',
-    'Matchmaking paired these duelists automatically.',
+    'Matched automatically.',
     '',
-    `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> match budget each`,
-    `🃏 <b>${TEAM_SIZE}-card</b> teams`,
+    `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> each · 🃏 <b>${TEAM_SIZE} Cards</b> · ⚔️ <b>5 Rounds</b>`,
     '',
-    '<i>The arena will continue in this message.</i>',
+    '<i>The draft begins below.</i>',
     `<code>Arena #${view.matchId}</code>`,
   ].join('\n');
 }
@@ -91,11 +87,12 @@ export function renderQueueStatus(player: QueuePlayerView): string {
     '⚡ <b>QUICK MATCH</b>',
     '<i>Super Nova · Matchmaking</i>',
     '',
-    `🥷 ${name(player.name)} is searching for a rival in this group.`,
+    `Searching for a rival in this group…`,
     '',
+    `🥷 ${name(player.name)}`,
     `◆ <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b> · 🃏 <b>${TEAM_SIZE} Cards</b>`,
     '',
-    '<i>Keep this message — it will update when an opponent appears.</i>',
+    '<i>This message updates when a match is found.</i>',
   ].join('\n');
 }
 
@@ -104,17 +101,14 @@ export function renderQueueMatched(): string {
     '✅ <b>OPPONENT FOUND</b>',
     '<i>Super Nova · Matchmaking</i>',
     '',
-    'A quick match has been created below.',
+    'A quick match is ready below.',
   ].join('\n');
 }
 
 export function renderQueueLeft(): string {
-  return [
-    '✖ <b>QUEUE LEFT</b>',
-    '<i>Super Nova · Matchmaking</i>',
-    '',
-    'You are no longer searching for an opponent.',
-  ].join('\n');
+  return ['✖ <b>QUEUE LEFT</b>', '<i>Super Nova · Matchmaking</i>', '', 'Search cancelled.'].join(
+    '\n',
+  );
 }
 
 export function lobbyOptions(view: MatchView) {

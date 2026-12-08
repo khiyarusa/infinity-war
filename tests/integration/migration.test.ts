@@ -49,6 +49,7 @@ describeDb('database migrations', () => {
     expect(applied.some((result) => result.name === '002_phase2_draft')).toBe(true);
     expect(applied.some((result) => result.name === '003_phase3_battle')).toBe(true);
     expect(applied.some((result) => result.name === '004_stamina')).toBe(true);
+    expect(applied.some((result) => result.name === '005_uploader_role')).toBe(true);
     expect(await tableExists('users')).toBe(true);
     expect(await tableExists('cards')).toBe(true);
     expect(await tableExists('matches')).toBe(true);
@@ -64,6 +65,23 @@ describeDb('database migrations', () => {
     expect(status.find((entry) => entry.name === '002_phase2_draft')?.status).toBe('executed');
     expect(status.find((entry) => entry.name === '003_phase3_battle')?.status).toBe('executed');
     expect(status.find((entry) => entry.name === '004_stamina')?.status).toBe('executed');
+    expect(status.find((entry) => entry.name === '005_uploader_role')?.status).toBe('executed');
+
+    const uploaderRole = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM roles WHERE code = 'uploader'
+    `.execute(tempDb);
+    expect(Number(uploaderRole.rows[0]?.total ?? 0)).toBe(1);
+    const uploaderPermission = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM permissions WHERE code = 'uploaders.manage'
+    `.execute(tempDb);
+    expect(Number(uploaderPermission.rows[0]?.total ?? 0)).toBe(1);
+
+    const rolledBackUploader = await rollbackLatest(tempDb);
+    expect(rolledBackUploader.some((result) => result.name === '005_uploader_role')).toBe(true);
+    const uploaderRoleAfter = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM roles WHERE code = 'uploader'
+    `.execute(tempDb);
+    expect(Number(uploaderRoleAfter.rows[0]?.total ?? 0)).toBe(0);
 
     const staminaColumn = await sql<{ total: number }>`
       SELECT COUNT(*) AS total FROM information_schema.columns
@@ -107,6 +125,6 @@ describeDb('database migrations', () => {
     const seeded = await sql<{ total: number }>`
       SELECT COUNT(*) AS total FROM permissions
     `.execute(tempDb);
-    expect(Number(seeded.rows[0]?.total ?? 0)).toBe(10);
+    expect(Number(seeded.rows[0]?.total ?? 0)).toBe(11);
   });
 });

@@ -32,6 +32,15 @@ import {
   handleAdminLogs,
   handleAdminMatch,
   handleAdminMatches,
+  handleAdminUploader,
+  handleAdminUploaderAddConfirm,
+  handleAdminUploaderAddPrompt,
+  handleAdminUploaderCards,
+  handleAdminUploaderPurgeConfirm,
+  handleAdminUploaderPurgePrompt,
+  handleAdminUploaderRemoveConfirm,
+  handleAdminUploaderRemovePrompt,
+  handleAdminUploaders,
   handleAdminRemoveConfirm,
   handleAdminRemovePrompt,
   handleAdminSearchPrompt,
@@ -147,6 +156,33 @@ export async function handleCallback(ctx: Context, deps: AppDependencies): Promi
         return;
       case 'admin_match':
         await handleAdminMatch(ctx, parsed.resultId, deps);
+        return;
+      case 'admin_uploaders':
+        await handleAdminUploaders(ctx, deps);
+        return;
+      case 'admin_uploader':
+        await handleAdminUploader(ctx, parsed.userId, deps);
+        return;
+      case 'admin_uploader_add':
+        await handleAdminUploaderAddPrompt(ctx, deps);
+        return;
+      case 'admin_uploader_add_confirm':
+        await handleAdminUploaderAddConfirm(ctx, parsed.userId, deps);
+        return;
+      case 'admin_uploader_remove':
+        await handleAdminUploaderRemovePrompt(ctx, parsed.userId, deps);
+        return;
+      case 'admin_uploader_remove_confirm':
+        await handleAdminUploaderRemoveConfirm(ctx, parsed.userId, deps);
+        return;
+      case 'admin_uploader_cards':
+        await handleAdminUploaderCards(ctx, parsed.userId, parsed.page, deps);
+        return;
+      case 'admin_uploader_purge':
+        await handleAdminUploaderPurgePrompt(ctx, parsed.userId, deps);
+        return;
+      case 'admin_uploader_purge_confirm':
+        await handleAdminUploaderPurgeConfirm(ctx, parsed.userId, deps);
         return;
       case 'admin_card_toggle':
         await handleAdminCardToggle(ctx, parsed.cardId, deps);

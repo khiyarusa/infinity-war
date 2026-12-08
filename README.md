@@ -143,11 +143,18 @@ Quick match pairing is group-scoped, uses a persisted queue, and recovers safely
 - Card list, paginated browsing, search, and detail
 - Card activation/deactivation for future drafts
 - Validated name/power/stamina/agility editing without touching historical snapshots
+- Uploader access-level management: add by numeric ID and/or @username, card counts,
+  per-uploader card browsing, role removal, and confirmed card purge
 - Upload guide and wizard
 - Bot statistics
 - Administrative action log
 - Completed-match history inspection
 - Owner-only administrator management with confirmation screens
+
+The **Uploader** role grants only `cards.upload`; uploaders cannot open `/admin`.
+Owners and Admins receive `uploaders.manage`. Used/historical cards are never hard-deleted
+during an uploader purge: they are deactivated to preserve match snapshots, while unused
+catalog cards are deleted.
 
 ### Card draft and auction
 
@@ -214,8 +221,9 @@ There are no random multipliers, critical hits, level bonuses, or dice. Identica
 
 ### Card upload
 
-1. An authorized admin sends a photo to the configured upload group.
-2. They either reply to it with `/upload_card` or use `/upload_card` as the caption.
+1. An authorized Owner, Admin, or Uploader sends a photo to the configured upload group.
+2. They either reply to it with `/ucard` or use `/ucard` as the caption.
+   Ordinary players receive **no reply at all** to this staff-only command.
 3. A Persian wizard collects name, power, stamina, and agility (integers `1..100`).
 4. The bot normalizes the name and compares `normalized_name` and Telegram `file_unique_id`.
 5. Duplicates show the existing card’s details and image, and require the explicit **“ثبت با وجود تکرار”** button.
@@ -290,9 +298,12 @@ Coverage highlights:
 - restart recovery, result-render failure recovery, missing result-panel recovery
 - permanent history, participant authorization, catalog-edit snapshot immutability, reservation release
 - admin card activation/deactivation, validated card edits, match-history permissions
+- uploader role add/remove, numeric-ID + username resolution, card counts, safe purge,
+  historical-card retention, and silent `/ucard` rejection for ordinary players
+- admin, match-history, rank, and history page-zero callbacks
 - migrations up (all three phases) → rollback 3 → rollback 2 → rollback 1 → up again
 
-The current automated suite contains **154 tests across 17 files**. The migration test creates
+The current automated suite contains **167 tests across 18 files**. The migration test creates
 and drops its own temporary database and never touches production data.
 
 > Real Telegram API integration was **not** executed because no live bot credentials were provided. All Telegram interactions in tests are mocked at the `TelegramApi` boundary.

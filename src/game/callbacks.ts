@@ -28,6 +28,15 @@ export type ParsedCallback =
   | { type: 'admin_search' }
   | { type: 'admin_matches'; page: number }
   | { type: 'admin_match'; resultId: number }
+  | { type: 'admin_uploaders' }
+  | { type: 'admin_uploader'; userId: number }
+  | { type: 'admin_uploader_add' }
+  | { type: 'admin_uploader_add_confirm'; userId: number }
+  | { type: 'admin_uploader_remove'; userId: number }
+  | { type: 'admin_uploader_remove_confirm'; userId: number }
+  | { type: 'admin_uploader_cards'; userId: number; page: number }
+  | { type: 'admin_uploader_purge'; userId: number }
+  | { type: 'admin_uploader_purge_confirm'; userId: number }
   | { type: 'admin_card_toggle'; cardId: number }
   | {
       type: 'admin_card_edit';
@@ -70,6 +79,16 @@ export const CallbackData = {
   adminSearch: (): string => 'admin:search',
   adminMatches: (page: number): string => `admin:matches:${page}`,
   adminMatch: (resultId: number): string => `admin:match:${resultId}`,
+  adminUploaders: (): string => 'admin:uploaders',
+  adminUploader: (userId: number): string => `admin:uploader:${userId}`,
+  adminUploaderAdd: (): string => 'admin:uploader:add',
+  adminUploaderAddConfirm: (userId: number): string => `admin:uploader:addok:${userId}`,
+  adminUploaderRemove: (userId: number): string => `admin:uploader:remove:${userId}`,
+  adminUploaderRemoveConfirm: (userId: number): string => `admin:uploader:removeok:${userId}`,
+  adminUploaderCards: (userId: number, page: number): string =>
+    `admin:uploader:cards:${userId}:${page}`,
+  adminUploaderPurge: (userId: number): string => `admin:uploader:purge:${userId}`,
+  adminUploaderPurgeConfirm: (userId: number): string => `admin:uploader:purgeok:${userId}`,
   adminCardToggle: (cardId: number): string => `admin:card:toggle:${cardId}`,
   adminCardEdit: (cardId: number, field: 'name' | 'power' | 'stamina' | 'agility'): string =>
     `admin:card:edit:${field}:${cardId}`,
@@ -211,6 +230,46 @@ export function parseCallback(data: string): ParsedCallback | null {
       const resultId = id(parts[2]);
       if (resultId === null) return null;
       return { type: 'admin_match', resultId };
+    }
+    case 'uploaders':
+      if (parts.length === 2) return { type: 'admin_uploaders' };
+      return null;
+    case 'uploader': {
+      if (parts[2] === 'add' && parts.length === 3) return { type: 'admin_uploader_add' };
+      if (parts[2] === 'addok' && parts.length === 4) {
+        const userId = id(parts[3]);
+        if (userId === null) return null;
+        return { type: 'admin_uploader_add_confirm', userId };
+      }
+      if (parts[2] === 'remove' && parts.length === 4) {
+        const userId = id(parts[3]);
+        if (userId === null) return null;
+        return { type: 'admin_uploader_remove', userId };
+      }
+      if (parts[2] === 'removeok' && parts.length === 4) {
+        const userId = id(parts[3]);
+        if (userId === null) return null;
+        return { type: 'admin_uploader_remove_confirm', userId };
+      }
+      if (parts[2] === 'cards' && parts.length === 5) {
+        const userId = id(parts[3]);
+        const page = pageNumber(parts[4]);
+        if (userId === null || page === null) return null;
+        return { type: 'admin_uploader_cards', userId, page };
+      }
+      if (parts[2] === 'purge' && parts.length === 4) {
+        const userId = id(parts[3]);
+        if (userId === null) return null;
+        return { type: 'admin_uploader_purge', userId };
+      }
+      if (parts[2] === 'purgeok' && parts.length === 4) {
+        const userId = id(parts[3]);
+        if (userId === null) return null;
+        return { type: 'admin_uploader_purge_confirm', userId };
+      }
+      const userId = id(parts[2]);
+      if (userId === null || parts.length !== 3) return null;
+      return { type: 'admin_uploader', userId };
     }
     case 'card': {
       if (parts[2] === 'toggle') {

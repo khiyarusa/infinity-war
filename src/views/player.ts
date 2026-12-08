@@ -13,14 +13,14 @@ export function renderWelcome(name: string, profile: PlayerProfile | null): stri
     '<i>Anime Card Battles · Telegram Arena</i>',
     '',
     `Welcome, <b>${safeDisplayName(name)}</b>.`,
-    'Step into the arena, outbid your rivals, and assemble a team worthy of legend.',
+    'Draft five cards. Bid with ◆. Win in five deterministic rounds.',
     '',
-    `◆ <b>${SHARDS_PER_MATCH} Shards</b> per duel`,
-    `🃏 <b>${TEAM_SIZE} Cards</b> per match`,
-    '⚔️ <b>One victor</b>',
+    `◆ <b>${SHARDS_PER_MATCH} Shards</b> per match`,
+    `🃏 <b>${TEAM_SIZE} Cards</b> per team`,
+    '⚔️ <b>5 Rounds</b> · no RNG',
     ...(levelLine ? ['', levelLine] : []),
     '',
-    '<i>Add me to a group and use /duel to begin.</i>',
+    '<i>Open a group, then use /duel to play.</i>',
   ].join('\n');
 }
 
@@ -29,15 +29,15 @@ export function renderHelp(): string {
     `${GAME_ICON} <b>HOW TO PLAY</b>`,
     '<i>Super Nova · Arena Guide</i>',
     '',
-    '<b>1 · Enter the arena</b>',
-    'Use /duel or /fight in a group. Another duelist accepts your challenge, or tap ⚡ QUICK MATCH to find one automatically.',
+    '<b>1 · Enter</b>',
+    'Use /duel or /fight in a group. Accept a challenge, or tap ⚡ QUICK MATCH.',
     '',
-    '<b>2 · Build your team</b>',
-    `Each duelist receives <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b>. Anime cards appear one by one; claim them or outbid your rival in live auctions. Every team is built from <b>${TEAM_SIZE} cards</b>.`,
+    '<b>2 · Draft</b>',
+    `Each player gets <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b>. Claim cards or win live auctions. Build a <b>${TEAM_SIZE}-card</b> team.`,
     '',
-    '<b>3 · Fight with skill</b>',
-    'Battles are deterministic. Five rounds: Balanced, Power, Stamina, Agility, and Finale. Stamina also wins exact score ties.',
-    'Higher round points win. Aggregate combat score breaks a points tie. An exact tie is an official draw.',
+    '<b>3 · Battle</b>',
+    'Five rounds: Balanced, Power, Stamina, Agility, Finale. Scores are deterministic; Stamina wins exact score ties.',
+    'Most round points wins. Aggregate score breaks a points tie. An exact tie is a draw.',
     '',
     '<b>Progression</b>',
     '⭐ Victory 100 XP · Defeat 40 XP · Draw 60 XP.',
@@ -45,8 +45,8 @@ export function renderHelp(): string {
     '',
     '<b>Good to know</b>',
     '🃏 Cards exist only inside their match.',
-    '◆ Unused shards vanish when the duel ends.',
-    '🔒 Cards are never permanently owned by players.',
+    '◆ Unused shards vanish at the end.',
+    '🔒 No permanent card ownership.',
     '',
     '<i>Commands: /duel · /fight · /profile · /rank · /history · /help</i>',
   ].join('\n');
@@ -82,7 +82,7 @@ export function renderProfile(profile: PlayerProfile): string {
     '',
     `📅 Member since <b>${joined}</b>`,
     '',
-    '<i>Your legend is written one duel at a time.</i>',
+    '<i>Your record is permanent. Cards are not.</i>',
   ].join('\n');
 }
 
@@ -91,9 +91,9 @@ export function renderMembershipRequired(settings: MembershipSettings): string {
     '🛡 <b>MEMBERS ONLY</b>',
     '<i>Super Nova · Arena Access</i>',
     '',
-    'Super Nova duels are reserved for members of our arena channel.',
+    'Duels are reserved for arena members.',
     '',
-    'Join the channel, then tap <b>Verify Membership</b> to unlock the arena.',
+    'Join the channel, then tap <b>Verify Membership</b>.',
     '',
     ...(settings.inviteUrl ? [`<i>Channel: ${escapeHtml(settings.inviteUrl)}</i>`] : []),
   ].join('\n');
@@ -104,10 +104,9 @@ export function renderMembershipVerified(name: string): string {
     '✅ <b>ACCESS VERIFIED</b>',
     '<i>Super Nova · Arena Access</i>',
     '',
-    `Welcome to the arena, <b>${safeDisplayName(name)}</b>.`,
-    'Your membership is confirmed.',
+    `Access confirmed for <b>${safeDisplayName(name)}</b>.`,
     '',
-    '<i>Use /duel in a group to start your first challenge.</i>',
+    '<i>Use /duel in a group to start a match.</i>',
   ].join('\n');
 }
 
@@ -117,9 +116,9 @@ export function renderGroupStart(name: string): string {
     '<i>Anime Card Battles · Group Arena</i>',
     '',
     `<b>${safeDisplayName(name)}</b>, the arena is ready.`,
-    'Use /duel or /fight to issue a challenge.',
+    'Use /duel or /fight to open a challenge.',
     '',
-    `◆ <b>${SHARDS_PER_MATCH} Shards</b> · 🃏 <b>${TEAM_SIZE} Cards</b> · ⚔️ <b>One victor</b>`,
+    `◆ <b>${SHARDS_PER_MATCH} Shards</b> · 🃏 <b>${TEAM_SIZE} Cards</b> · ⚔️ <b>5 Rounds</b>`,
   ].join('\n');
 }
 

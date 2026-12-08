@@ -13,6 +13,13 @@ import {
   adminLogsKeyboard,
   adminMatchDetailKeyboard,
   adminMatchesKeyboard,
+  adminUploaderAddConfirmKeyboard,
+  adminUploaderAddKeyboard,
+  adminUploaderCardsKeyboard,
+  adminUploaderDetailKeyboard,
+  adminUploaderPurgeConfirmKeyboard,
+  adminUploaderRemoveConfirmKeyboard,
+  adminUploadersKeyboard,
   adminRemoveConfirmKeyboard,
   adminSearchPromptKeyboard,
   adminSearchResultsKeyboard,
@@ -45,6 +52,14 @@ import {
   renderSearchPrompt,
   renderSearchResults,
   renderUploadHelp,
+  renderUploaderAddConfirm,
+  renderUploaderAddPrompt,
+  renderUploaderCardsPage,
+  renderUploaderDetail,
+  renderUploaderPurgeConfirm,
+  renderUploaderPurgeResult,
+  renderUploaderRemoveConfirm,
+  renderUploaders,
 } from '../../views/admin.js';
 import { parseCardStat } from '../../shared/validation.js';
 
@@ -179,6 +194,146 @@ export async function handleAdminCardEditPrompt(
     deps,
     renderCardEditPrompt(card, field),
     adminCardEditKeyboard(page, cardId),
+  );
+}
+
+export async function handleAdminUploaders(ctx: Context, deps: AppDependencies): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  const entries = await deps.uploaders.listUploaders();
+  await editCallbackMessage(ctx, deps, renderUploaders(entries), adminUploadersKeyboard(entries));
+}
+
+export async function handleAdminUploader(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  const detail = await deps.uploaders.getDetail(targetId, true);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderUploaderDetail(detail),
+    adminUploaderDetailKeyboard(detail),
+  );
+}
+
+export async function handleAdminUploaderAddPrompt(
+  ctx: Context,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  await deps.adminFlows.set(
+    userId,
+    ctx.chat?.id ?? userId,
+    ctx.callbackQuery?.message?.message_id ?? null,
+    ADMIN_FLOWS.uploaderAdd,
+  );
+  await editCallbackMessage(ctx, deps, renderUploaderAddPrompt(), adminUploaderAddKeyboard());
+}
+
+export async function handleAdminUploaderAddConfirm(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  const detail = await deps.uploaders.addUploader(userId, targetId);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderUploaderDetail(detail),
+    adminUploaderDetailKeyboard(detail),
+  );
+  await answerCallback(ctx, '✅ نقش آپلودر اضافه شد.');
+}
+
+export async function handleAdminUploaderRemovePrompt(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  const detail = await deps.uploaders.getDetail(targetId, true);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderUploaderRemoveConfirm(detail),
+    adminUploaderRemoveConfirmKeyboard(targetId),
+  );
+}
+
+export async function handleAdminUploaderRemoveConfirm(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.uploaders.removeUploader(userId, targetId);
+  const entries = await deps.uploaders.listUploaders();
+  await editCallbackMessage(ctx, deps, renderUploaders(entries), adminUploadersKeyboard(entries));
+  await answerCallback(ctx, '✅ نقش آپلودر حذف شد.');
+}
+
+export async function handleAdminUploaderPurgePrompt(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  const detail = await deps.uploaders.getDetail(targetId, true);
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderUploaderPurgeConfirm(detail),
+    adminUploaderPurgeConfirmKeyboard(targetId),
+  );
+}
+
+export async function handleAdminUploaderPurgeConfirm(
+  ctx: Context,
+  targetId: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  const result = await deps.uploaders.deleteUploadedCards(userId, targetId);
+  const detail = await deps.uploaders.getDetail(targetId, true).catch(() => null);
+  const entries = await deps.uploaders.listUploaders();
+  const keyboard = detail ? adminUploaderDetailKeyboard(detail) : adminUploadersKeyboard(entries);
+  await editCallbackMessage(ctx, deps, renderUploaderPurgeResult(result, detail), keyboard);
+  await answerCallback(ctx, '✅ پاک‌سازی انجام شد.');
+}
+
+export async function handleAdminUploaderCards(
+  ctx: Context,
+  targetId: number,
+  page: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requirePermission(userId, 'uploaders.manage');
+  const detail = await deps.uploaders.getDetail(targetId, true);
+  const data = await deps.uploaders.listCards(targetId, page, 5);
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+  await editCallbackMessage(
+    ctx,
+    deps,
+    renderUploaderCardsPage(data, detail),
+    adminUploaderCardsKeyboard(targetId, data.page, totalPages, data.cards),
   );
 }
 
@@ -354,6 +509,46 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
       return true;
     }
 
+    if (flow.flow === ADMIN_FLOWS.uploaderAdd) {
+      await deps.permissions.requirePermission(ctx.from.id, 'uploaders.manage');
+      try {
+        const target = await deps.uploaders.resolveIdentifier(text);
+        const detail = await deps.uploaders.getDetail(target.telegram_id, true);
+        await deps.adminFlows.clear(ctx.from.id);
+        const confirmText = renderUploaderAddConfirm(detail);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, confirmText, {
+            ...replyOptions,
+            reply_markup: adminUploaderAddConfirmKeyboard(target.telegram_id),
+          });
+        } else {
+          await deps.api.sendMessage(flow.chat_id, confirmText, {
+            ...replyOptions,
+            reply_markup: adminUploaderAddConfirmKeyboard(target.telegram_id),
+          });
+        }
+      } catch (error) {
+        const message = adminFacingError(error);
+        const errorText = `⚠️ ${message}\n\n${renderUploaderAddPrompt()}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminUploaderAddKeyboard(),
+            })
+            .catch(() => undefined);
+        } else {
+          await deps.api
+            .sendMessage(flow.chat_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminUploaderAddKeyboard(),
+            })
+            .catch(() => undefined);
+        }
+      }
+      return true;
+    }
+
     if (flow.flow === ADMIN_FLOWS.cardEdit) {
       await deps.permissions.requirePermission(ctx.from.id, 'cards.manage');
       let payload: { cardId?: unknown; field?: unknown };
@@ -443,6 +638,46 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
   } catch (error) {
     deps.logger.warn({ err: error, adminId: ctx.from.id }, 'admin flow failed');
     const message = adminFacingError(error);
+    if (flow.flow === ADMIN_FLOWS.uploaderAdd) {
+      await deps.permissions.requirePermission(ctx.from.id, 'uploaders.manage');
+      try {
+        const target = await deps.uploaders.resolveIdentifier(text);
+        const detail = await deps.uploaders.getDetail(target.telegram_id, true);
+        await deps.adminFlows.clear(ctx.from.id);
+        const confirmText = renderUploaderAddConfirm(detail);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, confirmText, {
+            ...replyOptions,
+            reply_markup: adminUploaderAddConfirmKeyboard(target.telegram_id),
+          });
+        } else {
+          await deps.api.sendMessage(flow.chat_id, confirmText, {
+            ...replyOptions,
+            reply_markup: adminUploaderAddConfirmKeyboard(target.telegram_id),
+          });
+        }
+      } catch (error) {
+        const message = adminFacingError(error);
+        const errorText = `⚠️ ${message}\n\n${renderUploaderAddPrompt()}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminUploaderAddKeyboard(),
+            })
+            .catch(() => undefined);
+        } else {
+          await deps.api
+            .sendMessage(flow.chat_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminUploaderAddKeyboard(),
+            })
+            .catch(() => undefined);
+        }
+      }
+      return true;
+    }
+
     if (flow.flow === ADMIN_FLOWS.cardEdit) {
       try {
         const payload = JSON.parse(flow.payload ?? '{}') as { cardId?: unknown; field?: unknown };

@@ -1,6 +1,7 @@
 import { CallbackData } from '../game/callbacks.js';
 import type { CardRow } from '../database/types.js';
 import type { HistoryPage } from '../services/history-service.js';
+import type { UploaderDetail, UploaderSummary } from '../services/uploader-service.js';
 import type { AdminEntry } from '../services/permission-service.js';
 import type { InlineKeyboardMarkup } from '../telegram/types.js';
 
@@ -14,7 +15,10 @@ export function adminHomeKeyboard(isOwner: boolean): InlineKeyboardMarkup {
       { text: '📊 آمار ربات', callback_data: CallbackData.adminStats() },
       { text: '🧾 گزارش اقدامات', callback_data: CallbackData.adminLogs() },
     ],
-    [{ text: '🗂 تاریخچه مسابقات', callback_data: CallbackData.adminMatches(0) }],
+    [
+      { text: '🗂 تاریخچه مسابقات', callback_data: CallbackData.adminMatches(0) },
+      { text: '👥 آپلودرها', callback_data: CallbackData.adminUploaders() },
+    ],
     [{ text: '🔄 بازخوانی پنل', callback_data: CallbackData.adminHome() }],
   ];
   if (isOwner) {
@@ -104,6 +108,132 @@ export function adminSearchResultsKeyboard(cards: CardRow[]): InlineKeyboardMark
   ]);
   rows.push([{ text: '🔎 جستجوی دیگر', callback_data: CallbackData.adminSearch() }]);
   rows.push([{ text: '🔙 بازگشت به کارت‌ها', callback_data: CallbackData.adminCards(0) }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminUploadersKeyboard(entries: UploaderSummary[]): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = [
+    [{ text: '➕ افزودن آپلودر', callback_data: CallbackData.adminUploaderAdd() }],
+  ];
+  for (const entry of entries) {
+    const name = [entry.user.first_name, entry.user.last_name ?? '']
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    rows.push([
+      {
+        text: `${entry.hasUploaderRole ? '🏷' : '⛔️'} ${name || 'Duelist'} · ${entry.totalCards} 🃏`.slice(
+          0,
+          60,
+        ),
+        callback_data: CallbackData.adminUploader(entry.user.telegram_id),
+      },
+    ]);
+  }
+  rows.push([{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminUploaderDetailKeyboard(detail: UploaderDetail): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = [];
+  if (detail.totalCards > 0) {
+    rows.push([
+      {
+        text: '🃏 مشاهده کارت‌ها',
+        callback_data: CallbackData.adminUploaderCards(detail.user.telegram_id, 0),
+      },
+    ]);
+  }
+  if (detail.hasUploaderRole) {
+    rows.push([
+      {
+        text: '🗑 حذف نقش آپلودر',
+        callback_data: CallbackData.adminUploaderRemove(detail.user.telegram_id),
+      },
+    ]);
+  }
+  if (detail.totalCards > 0) {
+    rows.push([
+      {
+        text: '🧨 پاک‌سازی کارت‌ها',
+        callback_data: CallbackData.adminUploaderPurge(detail.user.telegram_id),
+      },
+    ]);
+  }
+  rows.push([{ text: '🔙 بازگشت به آپلودرها', callback_data: CallbackData.adminUploaders() }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminUploaderAddKeyboard(): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [[{ text: '✖ انصراف', callback_data: CallbackData.adminUploaders() }]],
+  };
+}
+
+export function adminUploaderAddConfirmKeyboard(userId: number): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [{ text: '✅ تأیید افزودن', callback_data: CallbackData.adminUploaderAddConfirm(userId) }],
+      [{ text: '✖ انصراف', callback_data: CallbackData.adminUploaders() }],
+    ],
+  };
+}
+
+export function adminUploaderRemoveConfirmKeyboard(userId: number): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [
+        {
+          text: '✅ حذف نقش آپلودر',
+          callback_data: CallbackData.adminUploaderRemoveConfirm(userId),
+        },
+      ],
+      [{ text: '✖ انصراف', callback_data: CallbackData.adminUploader(userId) }],
+    ],
+  };
+}
+
+export function adminUploaderPurgeConfirmKeyboard(userId: number): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [
+        {
+          text: '🧨 تأیید پاک‌سازی',
+          callback_data: CallbackData.adminUploaderPurgeConfirm(userId),
+        },
+      ],
+      [{ text: '✖ انصراف', callback_data: CallbackData.adminUploader(userId) }],
+    ],
+  };
+}
+
+export function adminUploaderCardsKeyboard(
+  userId: number,
+  page: number,
+  totalPages: number,
+  cards: CardRow[],
+): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = cards.map((card) => [
+    {
+      text: `${card.is_active ? '🟢' : '⛔️'} #${card.id} ${card.name}`.slice(0, 60),
+      callback_data: CallbackData.adminCard(card.id),
+    },
+  ]);
+  const navigation: InlineKeyboardMarkup['inline_keyboard'][number] = [];
+  if (page > 0) {
+    navigation.push({
+      text: '⬅️ قبلی',
+      callback_data: CallbackData.adminUploaderCards(userId, page - 1),
+    });
+  }
+  if (page + 1 < totalPages) {
+    navigation.push({
+      text: 'بعدی ➡️',
+      callback_data: CallbackData.adminUploaderCards(userId, page + 1),
+    });
+  }
+  if (navigation.length > 0) rows.push(navigation);
+  rows.push([{ text: '🔙 جزئیات آپلودر', callback_data: CallbackData.adminUploader(userId) }]);
   return { inline_keyboard: rows };
 }
 

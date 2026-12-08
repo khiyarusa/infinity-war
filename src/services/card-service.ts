@@ -247,6 +247,32 @@ export class CardService {
     return this.requireById(cardId);
   }
 
+  async listByUploader(uploaderId: number, page = 0, pageSize = 5): Promise<CardPage> {
+    const safePage = Math.max(0, Math.floor(page));
+    const safeSize = Math.min(20, Math.max(1, Math.floor(pageSize)));
+    const [rows, totalRow] = await Promise.all([
+      this.db
+        .selectFrom('cards')
+        .selectAll()
+        .where('uploaded_by', '=', uploaderId)
+        .orderBy('id', 'asc')
+        .limit(safeSize)
+        .offset(safePage * safeSize)
+        .execute(),
+      this.db
+        .selectFrom('cards')
+        .select((eb) => eb.fn.countAll<number>().as('count'))
+        .where('uploaded_by', '=', uploaderId)
+        .executeTakeFirst(),
+    ]);
+    return {
+      cards: rows,
+      total: Number(totalRow?.count ?? 0),
+      page: safePage,
+      pageSize: safeSize,
+    };
+  }
+
   async list(page = 0, pageSize = 5): Promise<CardPage> {
     const safePage = Math.max(0, Math.floor(page));
     const safeSize = Math.min(20, Math.max(1, Math.floor(pageSize)));

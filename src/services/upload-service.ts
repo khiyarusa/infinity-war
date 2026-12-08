@@ -397,6 +397,20 @@ export class UploadService {
         return created;
       });
 
+      await this.api
+        .editMessageCaption(
+          archiveChannelId,
+          archived.message_id,
+          this.archiveCaption(session, card.id),
+          { parse_mode: 'HTML' },
+        )
+        .catch((error: unknown) => {
+          this.logger.warn(
+            { err: error, cardId: card.id },
+            'archived card caption could not be updated with its card ID',
+          );
+        });
+
       const finished = await this.requireSession(sessionId);
       return { card, session: finished };
     } catch (error) {
@@ -472,15 +486,17 @@ export class UploadService {
     this.logger.error({ sessionId, reason }, 'upload session failed after archiving');
   }
 
-  private archiveCaption(session: UploadSessionRow): string {
+  private archiveCaption(session: UploadSessionRow, cardId?: number): string {
     const name = this.escape(session.name ?? 'Unnamed');
+    const idLine = cardId === undefined ? null : `<code>#${String(cardId).padStart(4, '0')}</code>`;
     return [
-      '💫 <b>SUPER NOVA · CARD ARCHIVE</b>',
+      '💫 <b>SUPER NOVA</b> · <code>CARD ARCHIVE</code>',
+      ...(idLine ? [idLine] : []),
       '',
-      `🃏 <b>${name}</b>`,
-      `⚡ Power <b>${session.power ?? 0}</b> · 🛡️ Stamina <b>${session.stamina ?? 0}</b> · 🌀 Agility <b>${session.agility ?? 0}</b>`,
+      `<b>${name}</b>`,
+      `⚡ POWER ${session.power ?? 0} · 🛡️ STAMINA ${session.stamina ?? 0} · 🌀 AGILITY ${session.agility ?? 0}`,
       '',
-      `<i>Uploaded by administrator ${session.admin_id}</i>`,
+      '#SUPERNOVA',
     ].join('\n');
   }
 

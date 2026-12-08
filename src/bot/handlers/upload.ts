@@ -17,17 +17,15 @@ import {
   renderUploadWizard,
 } from '../../views/admin.js';
 
-const UPLOAD_COMMAND = /^\/upload_card(?:@\w+)?(?:\s|$)/i;
+const UPLOAD_COMMAND = /^\/ucard(?:@\w+)?(?:\s|$)/i;
 
 async function authorizeUploadGroup(
   ctx: Context,
   deps: AppDependencies,
 ): Promise<{ userId: number; groupId: number } | null> {
   if (!ctx.from || !ctx.chat) return null;
-  try {
-    await deps.permissions.requirePermission(ctx.from.id, 'cards.upload');
-  } catch (error) {
-    await replyHtml(ctx, adminFacingError(error));
+  // Upload commands are staff-only. Ordinary players must receive no reply at all.
+  if (!(await deps.permissions.hasPermission(ctx.from.id, 'cards.upload'))) {
     return null;
   }
 
@@ -53,7 +51,7 @@ export async function handleUploadCardCommand(ctx: Context, deps: AppDependencie
   if (!source?.photo || source.photo.length === 0) {
     await replyHtml(
       ctx,
-      '📤 <b>روش آپلود</b>\n\nروی یک عکس ریپلای کنید و <code>/upload_card</code> بفرستید، یا عکس را با کپشن <code>/upload_card</code> ارسال کنید.',
+      '📤 <b>روش آپلود</b>\n\nروی یک عکس ریپلای کنید و <code>/ucard</code> بفرستید، یا عکس را با کپشن <code>/ucard</code> ارسال کنید.',
     );
     return;
   }

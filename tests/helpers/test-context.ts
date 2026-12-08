@@ -18,6 +18,7 @@ import { RankingService } from '../../src/services/ranking-service.js';
 import { StatsService } from '../../src/services/stats-service.js';
 import { UpdateService } from '../../src/services/update-service.js';
 import { UploadService } from '../../src/services/upload-service.js';
+import { UploaderService } from '../../src/services/uploader-service.js';
 import { UserService } from '../../src/services/user-service.js';
 import { RateLimiter } from '../../src/bot/rate-limiter.js';
 import type { UserRow } from '../../src/database/types.js';
@@ -138,6 +139,7 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
   const membership = new MembershipService(api, configService, config, logger);
   const cards = new CardService(db);
   const uploads = new UploadService(db, cards, permissions, configService, api, logger);
+  const uploaders = new UploaderService(db, permissions, cards, logger);
   const matches = new MatchService(db, users, notifier, config, logger);
   const draft = new DraftService(db, cards, notifier, config, logger);
   const matchmaking = new MatchmakingService(db, users, matches, draft, notifier, logger);
@@ -160,6 +162,7 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
     membership,
     cards,
     uploads,
+    uploaders,
     matches,
     draft,
     matchmaking,

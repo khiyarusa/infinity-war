@@ -5,6 +5,8 @@ import type { UploadSettings } from '../services/config-service.js';
 import type { AdminStats } from '../services/stats-service.js';
 import type { AdminActionLog, AdminEntry } from '../services/permission-service.js';
 import type { CardRow, UploadSessionRow } from '../database/types.js';
+import type { PurgeResult, UploaderDetail, UploaderSummary } from '../services/uploader-service.js';
+import type { RoleCode } from '../services/permission-service.js';
 import { escapeHtml, truncate } from '../shared/html.js';
 
 function faDate(value: Date): string {
@@ -84,10 +86,10 @@ export function renderUploadHelp(settings: UploadSettings): string {
     status,
     '',
     '<b>روش اول</b>',
-    'عکس کاراکتر را در گروه آپلود بفرستید، روی همان عکس ریپلای کنید و <code>/upload_card</code> بفرستید.',
+    'عکس کاراکتر را در گروه آپلود بفرستید، روی همان عکس ریپلای کنید و <code>/ucard</code> بفرستید.',
     '',
     '<b>روش دوم</b>',
-    'عکس را با کپشن <code>/upload_card</code> ارسال کنید.',
+    'عکس را با کپشن <code>/ucard</code> ارسال کنید.',
     '',
     'سپس ویزارد فارسی آغاز می‌شود و نام، قدرت، استقامت و چابکی را می‌پرسد.',
     '',
@@ -383,11 +385,149 @@ export function renderSearchResults(query: string, cards: CardRow[]): string {
   ].join('\n');
 }
 
+function roleLabels(roles: RoleCode[]): string {
+  if (roles.length === 0) return 'بدون نقش';
+  return roles
+    .map((role) => (role === 'owner' ? '👑 مالک' : role === 'admin' ? '🛡 مدیر' : '🏷 آپلودر'))
+    .join(' · ');
+}
+
+function uploaderName(detail: UploaderSummary): string {
+  return (
+    [detail.user.first_name, detail.user.last_name ?? ''].filter(Boolean).join(' ').trim() ||
+    'Duelist'
+  );
+}
+
+export function renderUploaders(entries: UploaderSummary[]): string {
+  const lines = entries.map((entry) => {
+    const username = entry.user.username
+      ? `@${escapeHtml(entry.user.username)}`
+      : 'بدون نام‌کاربری';
+    return [
+      `👤 <b>${escapeHtml(uploaderName(entry))}</b> · ${username}`,
+      `🆔 <code>${entry.user.telegram_id}</code> · ${roleLabels(entry.roles)}`,
+      `🃏 ${entry.totalCards} کارت · ✅ ${entry.activeCards} فعال`,
+    ].join('\n');
+  });
+  return [
+    '👥 <b>مدیریت آپلودرها</b>',
+    `تعداد: <b>${entries.length}</b>`,
+    '',
+    ...(lines.length > 0 ? lines : ['<i>هنوز آپلودری ثبت نشده است.</i>']),
+    '',
+    '<i>آپلودرها فقط در گروه آپلود به <code>/ucard</code> دسترسی دارند.</i>',
+  ].join('\n');
+}
+
+export function renderUploaderDetail(detail: UploaderDetail): string {
+  const username = detail.user.username ? `@${escapeHtml(detail.user.username)}` : '—';
+  return [
+    `👤 <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `🔗 ${username} · 🆔 <code>${detail.user.telegram_id}</code>`,
+    `نقش‌ها: ${roleLabels(detail.roles)}`,
+    '',
+    `🃏 کل کارت‌ها: <b>${detail.totalCards}</b>`,
+    `✅ فعال: <b>${detail.activeCards}</b> · ⛔️ غیرفعال: <b>${detail.inactiveCards}</b>`,
+    `🗂 استفاده‌شده در مسابقات: <b>${detail.usedCards}</b>`,
+    '',
+    detail.hasUploaderRole
+      ? '<i>این کاربر اکنون اجازه آپلود کارت دارد.</i>'
+      : '<i>نقش آپلودر حذف شده؛ کارت‌های باقی‌مانده همچنان قابل مدیریت‌اند.</i>',
+  ].join('\n');
+}
+
+export function renderUploaderAddPrompt(): string {
+  return [
+    '➕ <b>افزودن آپلودر</b>',
+    '',
+    'شناسه عددی، @نام‌کاربری، یا هر دو را ارسال کنید.',
+    'مثال: <code>123456789</code> یا <code>@username</code>',
+    '',
+    'کاربر باید قبلاً ربات را با /start استارت کرده باشد.',
+    '',
+    '<i>برای انصراف از دکمه زیر استفاده کنید.</i>',
+  ].join('\n');
+}
+
+export function renderUploaderAddConfirm(detail: UploaderDetail): string {
+  return [
+    '👤 <b>تأیید افزودن آپلودر</b>',
+    '',
+    `نام: <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `نام‌کاربری: ${detail.user.username ? `@${escapeHtml(detail.user.username)}` : '—'}`,
+    `شناسه: <code>${detail.user.telegram_id}</code>`,
+    `نقش فعلی: ${roleLabels(detail.roles)}`,
+    `کارت‌های فعلی: <b>${detail.totalCards}</b>`,
+    '',
+    'با تأیید، نقش <b>آپلودر</b> به این کاربر داده می‌شود.',
+  ].join('\n');
+}
+
+export function renderUploaderRemoveConfirm(detail: UploaderDetail): string {
+  return [
+    '⚠️ <b>حذف نقش آپلودر</b>',
+    '',
+    `کاربر: <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `🆔 <code>${detail.user.telegram_id}</code>`,
+    '',
+    'نقش آپلودر حذف می‌شود؛ نقش‌های Owner/Admin و کارت‌های آپلودشده حفظ می‌شوند.',
+    'برای پاک‌سازی کارت‌ها از گزینه جداگانه استفاده کنید.',
+  ].join('\n');
+}
+
+export function renderUploaderPurgeConfirm(detail: UploaderDetail): string {
+  const deletable = Math.max(0, detail.totalCards - detail.usedCards);
+  return [
+    '⚠️ <b>پاک‌سازی کارت‌های آپلودر</b>',
+    '',
+    `کاربر: <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `🃏 کل کارت‌ها: <b>${detail.totalCards}</b>`,
+    `🗂 استفاده‌شده در تاریخچه/مسابقات: <b>${detail.usedCards}</b>`,
+    `🗑 قابل حذف کامل: <b>${deletable}</b>`,
+    `⛔️ کارت‌های تاریخی فقط غیرفعال می‌شوند: <b>${detail.usedCards}</b>`,
+    '',
+    'کارت‌های استفاده‌شده برای حفظ تاریخچه حذف نمی‌شوند و فقط از Draftهای آینده خارج می‌شوند.',
+  ].join('\n');
+}
+
+export function renderUploaderPurgeResult(
+  result: PurgeResult,
+  detail: UploaderDetail | null,
+): string {
+  return [
+    '✅ <b>پاک‌سازی انجام شد</b>',
+    '',
+    `🗑 حذف کامل: <b>${result.deletedCards}</b>`,
+    `⛔️ غیرفعال‌شده: <b>${result.deactivatedCards}</b>`,
+    `🃏 مجموع بررسی‌شده: <b>${result.totalCards}</b>`,
+    '',
+    ...(detail ? [`باقی‌مانده فعال: <b>${detail.activeCards}</b>`] : []),
+  ].join('\n');
+}
+
+export function renderUploaderCardsPage(page: CardPage, detail: UploaderDetail): string {
+  const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
+  const lines = page.cards.map(
+    (card) =>
+      `${card.is_active ? '🟢' : '⛔️'} #${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.stamina, card.agility)}`,
+  );
+  return [
+    `🃏 <b>کارت‌های ${escapeHtml(uploaderName(detail))}</b>`,
+    `صفحه <b>${page.page + 1}</b> از <b>${totalPages}</b> · مجموع: <b>${page.total}</b>`,
+    '',
+    ...(lines.length > 0 ? lines : ['<i>کارتی برای این آپلودر وجود ندارد.</i>']),
+  ].join('\n');
+}
+
 const ACTION_LABELS: Record<string, string> = {
   'card.upload.confirm': 'ثبت کارت جدید',
   'card.upload.cancel': 'لغو آپلود کارت',
   'admin.add': 'افزودن مدیر',
   'admin.remove': 'حذف مدیر',
+  'uploader.add': 'افزودن آپلودر',
+  'uploader.remove': 'حذف آپلودر',
+  'uploader.cards.purge': 'پاک‌سازی کارت‌های آپلودر',
 };
 
 export function renderAdminLogs(entries: AdminActionLog[]): string {

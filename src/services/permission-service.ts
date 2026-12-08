@@ -4,7 +4,7 @@ import type { Database } from '../database/client.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../shared/errors.js';
 import type { Logger } from '../shared/logger.js';
 
-export type RoleCode = 'owner' | 'admin';
+export type RoleCode = 'owner' | 'admin' | 'uploader';
 
 export interface AdminEntry {
   userId: number;
@@ -37,7 +37,7 @@ export class PermissionService {
       .innerJoin('roles as r', 'r.id', 'ur.role_id')
       .select('r.code')
       .where('ur.user_id', '=', userId)
-      .where('r.code', 'in', ['owner', 'admin'])
+      .where('r.code', 'in', ['owner', 'admin', 'uploader'])
       .execute();
     return rows.map((row) => row.code as RoleCode);
   }
@@ -197,6 +197,7 @@ export class PermissionService {
     const roles = await this.getRoleCodes(userId);
     if (roles.includes('owner')) return 'مالک';
     if (roles.includes('admin')) return 'مدیر';
+    if (roles.includes('uploader')) return 'آپلودر';
     return 'کاربر';
   }
 
