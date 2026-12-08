@@ -142,7 +142,7 @@ Quick match pairing is group-scoped, uses a persisted queue, and recovers safely
 - `/admin` — private panel (never advertised in bot commands)
 - Card list, paginated browsing, search, and detail
 - Card activation/deactivation for future drafts
-- Validated name/power/speed/agility editing without touching historical snapshots
+- Validated name/power/stamina/agility editing without touching historical snapshots
 - Upload guide and wizard
 - Bot statistics
 - Administrative action log
@@ -183,19 +183,23 @@ The match panel transitions from lobby → media draft → auction → complete,
 
 The primary match panel advances from draft → `⚔️ BEGIN BATTLE` → a short cinematic intro → final result. Combat is independent of grammY and Telegram:
 
-| Round | Profile  | Power | Speed | Agility |
-| ----- | -------- | ----: | ----: | ------: |
-| 1     | Balanced |    34 |    33 |      33 |
-| 2     | Power    |    60 |    20 |      20 |
-| 3     | Speed    |    20 |    60 |      20 |
-| 4     | Agility  |    20 |    20 |      60 |
-| 5     | Balanced |    34 |    33 |      33 |
+| Round | Profile  | Power | Stamina | Agility |
+| ----- | -------- | ----: | ------: | ------: |
+| 1     | Balanced |    35 |      30 |      35 |
+| 2     | Power    |    60 |      25 |      15 |
+| 3     | Stamina  |    15 |      60 |      25 |
+| 4     | Agility  |    20 |      20 |      60 |
+| 5     | Finale   |    40 |      30 |      30 |
 
-`Combat Score = Power×Wp + Speed×Ws + Agility×Wa` using integer arithmetic. A round win is 3 points, a draw 1 point each. After five rounds:
+`Combat Score = Power×Wp + Stamina×Ws + Agility×Wa` using integer arithmetic. A round win is 3 points, a draw 1 point each. **If two cards have exactly the same combat score, the higher Stamina wins the round (Stamina tie-break). An exact Stamina tie makes the round a draw.**
+
+After five rounds:
 
 1. More round points wins.
 2. Equal points → higher aggregate combat score wins.
 3. Equal points and aggregate → official draw.
+
+The current ruleset version is **2**. Historical results keep their own version.
 
 There are no random multipliers, critical hits, level bonuses, or dice. Identical snapshots and ruleset version always produce identical rounds, scores, narrative, and winner. Losing cards are struck through in the result and history screens; the primary media message is edited in place.
 
@@ -212,7 +216,7 @@ There are no random multipliers, critical hits, level bonuses, or dice. Identica
 
 1. An authorized admin sends a photo to the configured upload group.
 2. They either reply to it with `/upload_card` or use `/upload_card` as the caption.
-3. A Persian wizard collects name, power, speed, and agility (integers `1..100`).
+3. A Persian wizard collects name, power, stamina, and agility (integers `1..100`).
 4. The bot normalizes the name and compares `normalized_name` and Telegram `file_unique_id`.
 5. Duplicates show the existing card’s details and image, and require the explicit **“ثبت با وجود تکرار”** button.
 6. On confirmation, the image is sent to the archive channel, the card is inserted in one transaction with a permanently reserved sequential ID, and the wizard panel becomes the success panel.
@@ -278,7 +282,7 @@ Coverage highlights:
 - auction +1/+5/+10, self-overbid, stale auction, insufficient balance, no-counter settlement,
   no-bid free award, maximum duration, idempotent/concurrent settlement, restart settlement
 - panel transitions, media edits, missing-message recovery, no extra persistent messages
-- all five battle profiles, exact integer scores, round points, aggregate tie-break, official draws
+- all five battle profiles, exact integer scores, Stamina tie-break, aggregate tie-break, official draws
 - 1,000 identical battle runs producing identical structures
 - victory/defeat/draw XP, level thresholds, multi-level cumulative XP, zero-match profiles, win rate, streaks
 - Elo equal/unequal ratings, draws, rating floor, deterministic updates
@@ -288,7 +292,7 @@ Coverage highlights:
 - admin card activation/deactivation, validated card edits, match-history permissions
 - migrations up (all three phases) → rollback 3 → rollback 2 → rollback 1 → up again
 
-The current automated suite contains **149 tests across 17 files**. The migration test creates
+The current automated suite contains **154 tests across 17 files**. The migration test creates
 and drops its own temporary database and never touches production data.
 
 > Real Telegram API integration was **not** executed because no live bot credentials were provided. All Telegram interactions in tests are mocked at the `TelegramApi` boundary.

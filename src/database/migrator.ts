@@ -14,6 +14,10 @@ import {
   downStatements as phase3Down,
   upStatements as phase3Up,
 } from './migrations/003_phase3_battle.js';
+import {
+  downStatements as phase4Down,
+  upStatements as phase4Up,
+} from './migrations/004_stamina.js';
 
 async function runStatements(
   db: Parameters<Migration['up']>[0],
@@ -51,12 +55,22 @@ const phase3Migration: Migration = {
   },
 };
 
+const phase4Migration: Migration = {
+  async up(db) {
+    await runStatements(db, phase4Up);
+  },
+  async down(db) {
+    await runStatements(db, phase4Down);
+  },
+};
+
 class StaticMigrationProvider implements MigrationProvider {
   async getMigrations(): Promise<Record<string, Migration>> {
     return {
       '001_initial': initialMigration,
       '002_phase2_draft': phase2Migration,
       '003_phase3_battle': phase3Migration,
+      '004_stamina': phase4Migration,
     };
   }
 }

@@ -52,7 +52,7 @@ function teamLines(player: BattleReportPlayer, crossed: boolean): string[] {
     .slice()
     .sort((left, right) => left.slot - right.slot)
     .map((card) => {
-      const line = `${card.slot}. ${escapeHtml(truncate(card.name, 26))} · ⚡${card.power} 💨${card.speed} 🏃${card.agility}`;
+      const line = `${card.slot}. ${escapeHtml(truncate(card.name, 26))} · ⚡${card.power} 🛡️${card.stamina} 🏃${card.agility}`;
       return crossed ? `<s>${line}</s>` : line;
     });
 }
@@ -73,8 +73,10 @@ export function renderHistoryDetail(report: BattleReport, viewerId: number): str
         : round.winnerUserId === report.challenger.id
           ? '🔴'
           : '🔵';
+    const staminaTie =
+      round.winnerUserId !== null && round.challengerScore === round.opponentScore ? ' 🛡️' : '';
     return [
-      `R${round.round} ${round.profileIcon} <b>${round.profileLabel}</b> · ${round.challengerScore}–${round.opponentScore} ${mark}`,
+      `R${round.round} ${round.profileIcon} <b>${round.profileLabel}</b> · ${round.challengerScore}–${round.opponentScore} ${mark}${staminaTie}`,
       `   <i>${escapeHtml(truncate(round.narrative, 120))}</i>`,
     ].join('\n');
   });

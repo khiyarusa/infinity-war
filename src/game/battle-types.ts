@@ -4,7 +4,7 @@ export interface BattleCard {
   cardId: number;
   name: string;
   power: number;
-  speed: number;
+  stamina: number;
   agility: number;
   imageFileId: string;
   /** Permanent acquisition order inside the match: 1..5. */

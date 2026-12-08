@@ -238,10 +238,10 @@ export class BattleService {
             challenger_image_file_id: round.challengerCard.imageFileId,
             opponent_image_file_id: round.opponentCard.imageFileId,
             challenger_power: round.challengerCard.power,
-            challenger_speed: round.challengerCard.speed,
+            challenger_stamina: round.challengerCard.stamina,
             challenger_agility: round.challengerCard.agility,
             opponent_power: round.opponentCard.power,
-            opponent_speed: round.opponentCard.speed,
+            opponent_stamina: round.opponentCard.stamina,
             opponent_agility: round.opponentCard.agility,
             challenger_score: round.challengerScore,
             opponent_score: round.opponentScore,
@@ -653,7 +653,7 @@ export class BattleService {
             cardId: snapshot.card_id,
             name: snapshot.name,
             power: snapshot.power,
-            speed: snapshot.speed,
+            stamina: snapshot.stamina,
             agility: snapshot.agility,
             imageFileId: snapshot.image_file_id,
             slot: award.team_slot,
@@ -721,15 +721,17 @@ export class BattleService {
 
 function profileLabel(profile: string): string {
   if (profile === 'power') return 'Power-focused';
-  if (profile === 'speed') return 'Speed-focused';
+  if (profile === 'stamina') return 'Stamina-focused';
   if (profile === 'agility') return 'Agility-focused';
+  if (profile === 'finale') return 'Finale';
   return 'Balanced';
 }
 
 function profileIcon(profile: string): string {
   if (profile === 'power') return '⚡';
-  if (profile === 'speed') return '💨';
+  if (profile === 'stamina') return '🛡️';
   if (profile === 'agility') return '🌀';
+  if (profile === 'finale') return '🔥';
   return '⚖️';
 }
 
@@ -741,7 +743,7 @@ function roundCard(
     cardId: side === 'challenger' ? row.challenger_card_id : row.opponent_card_id,
     name: side === 'challenger' ? row.challenger_name : row.opponent_name,
     power: side === 'challenger' ? row.challenger_power : row.opponent_power,
-    speed: side === 'challenger' ? row.challenger_speed : row.opponent_speed,
+    stamina: side === 'challenger' ? row.challenger_stamina : row.opponent_stamina,
     agility: side === 'challenger' ? row.challenger_agility : row.opponent_agility,
     imageFileId: side === 'challenger' ? row.challenger_image_file_id : row.opponent_image_file_id,
     slot: row.round_number,

@@ -19,8 +19,8 @@ function faDate(value: Date): string {
   }
 }
 
-function statLine(power: number, speed: number, agility: number): string {
-  return `⚡ قدرت <b>${power}</b> · 💨 سرعت <b>${speed}</b> · 🌀 چابکی <b>${agility}</b>`;
+function statLine(power: number, stamina: number, agility: number): string {
+  return `⚡ قدرت <b>${power}</b> · 🛡️ استقامت <b>${stamina}</b> · 🌀 چابکی <b>${agility}</b>`;
 }
 
 function archiveLink(card: CardRow): string | null {
@@ -49,7 +49,7 @@ export function renderCardsPage(page: CardPage): string {
   const totalPages = Math.max(1, Math.ceil(page.total / page.pageSize));
   const lines = page.cards.map(
     (card) =>
-      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.speed, card.agility)}`,
+      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.stamina, card.agility)}`,
   );
   return [
     '🃏 <b>مدیریت کارت‌ها</b>',
@@ -65,7 +65,7 @@ export function renderCardDetail(card: CardRow): string {
     `🃏 <b>کارت #${card.id}</b>`,
     '',
     `نام: <b>${escapeHtml(card.name)}</b>`,
-    statLine(card.power, card.speed, card.agility),
+    statLine(card.power, card.stamina, card.agility),
     `وضعیت: <b>${card.is_active ? '✅ فعال' : '⛔️ غیرفعال'}</b>`,
     '',
     `📅 ثبت: ${faDate(card.created_at)}`,
@@ -89,20 +89,20 @@ export function renderUploadHelp(settings: UploadSettings): string {
     '<b>روش دوم</b>',
     'عکس را با کپشن <code>/upload_card</code> ارسال کنید.',
     '',
-    'سپس ویزارد فارسی آغاز می‌شود و نام، قدرت، سرعت و چابکی را می‌پرسد.',
+    'سپس ویزارد فارسی آغاز می‌شود و نام، قدرت، استقامت و چابکی را می‌پرسد.',
     '',
     '🛡 فقط مدیران مجاز می‌توانند کارت آپلود کنند.',
   ].join('\n');
 }
 
 export function renderUploadWizard(session: UploadSessionRow): string {
-  const steps = ['name', 'power', 'speed', 'agility'];
+  const steps = ['name', 'power', 'stamina', 'agility'];
   const stepIndex = steps.indexOf(session.step);
   const progress = stepIndex >= 0 ? `مرحله ${stepIndex + 1} از 4` : 'مرحله نهایی';
   const prompts: Record<string, string> = {
     name: '📝 <b>نام کاراکتر</b> را ارسال کنید. (۲ تا ۸۰ نویسه)',
     power: '⚡ <b>قدرت</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
-    speed: '💨 <b>سرعت</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
+    stamina: '🛡️ <b>استقامت</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
     agility: '🌀 <b>چابکی</b> را به صورت عددی بین ۱ تا ۱۰۰ ارسال کنید.',
   };
   return [
@@ -111,7 +111,7 @@ export function renderUploadWizard(session: UploadSessionRow): string {
     '',
     `🃏 نام: <b>${session.name ? escapeHtml(session.name) : '—'}</b>`,
     `⚡ قدرت: <b>${session.power ?? '—'}</b>`,
-    `💨 سرعت: <b>${session.speed ?? '—'}</b>`,
+    `🛡️ استقامت: <b>${session.stamina ?? '—'}</b>`,
     `🌀 چابکی: <b>${session.agility ?? '—'}</b>`,
     '',
     prompts[session.step] ?? 'اطلاعات را تکمیل کنید.',
@@ -147,7 +147,7 @@ export function renderUploadConfirm(
     `شناسه بعدی: <b>#${nextCardId}</b>`,
     `نام: <b>${escapeHtml(session.name ?? '—')}</b>`,
     `⚡ قدرت: <b>${session.power ?? 0}</b>`,
-    `💨 سرعت: <b>${session.speed ?? 0}</b>`,
+    `🛡️ استقامت: <b>${session.stamina ?? 0}</b>`,
     `🌀 چابکی: <b>${session.agility ?? 0}</b>`,
     ...duplicateLines,
     '',
@@ -159,7 +159,7 @@ export function renderDuplicatePhotoCaption(duplicate: DuplicateMatch): string {
   return [
     `⚠️ <b>کارت مشابه #${duplicate.card.id}</b>`,
     `<b>${escapeHtml(duplicate.card.name)}</b>`,
-    statLine(duplicate.card.power, duplicate.card.speed, duplicate.card.agility),
+    statLine(duplicate.card.power, duplicate.card.stamina, duplicate.card.agility),
   ].join('\n');
 }
 
@@ -169,7 +169,7 @@ export function renderUploadSuccess(card: CardRow): string {
     '',
     `🃏 شناسه: <b>#${card.id}</b>`,
     `نام: <b>${escapeHtml(card.name)}</b>`,
-    statLine(card.power, card.speed, card.agility),
+    statLine(card.power, card.stamina, card.agility),
     '',
     '🖼 تصویر در کانال آرشیو ذخیره شد.',
   ].join('\n');
@@ -263,12 +263,12 @@ export function renderRemoveAdminSuccess(entry: AdminEntry): string {
 
 export function renderCardEditPrompt(
   card: CardRow,
-  field: 'name' | 'power' | 'speed' | 'agility',
+  field: 'name' | 'power' | 'stamina' | 'agility',
 ): string {
   const labels = {
     name: 'نام کاراکتر',
     power: 'قدرت',
-    speed: 'سرعت',
+    stamina: 'استقامت',
     agility: 'چابکی',
   } as const;
   return [
@@ -290,7 +290,7 @@ export function renderCardEditSuccess(card: CardRow): string {
     '✅ <b>کارت بروزرسانی شد</b>',
     '',
     `🃏 #${card.id} · <b>${escapeHtml(card.name)}</b>`,
-    statLine(card.power, card.speed, card.agility),
+    statLine(card.power, card.stamina, card.agility),
     `وضعیت: <b>${card.is_active ? '✅ فعال' : '⛔️ غیرفعال'}</b>`,
     '',
     '<i>این تغییر روی snapshot مسابقات قبلی اثری ندارد.</i>',
@@ -329,7 +329,7 @@ export function renderAdminMatchDetail(report: BattleReport): string {
       .sort((left, right) => left.slot - right.slot)
       .map(
         (card) =>
-          `${card.slot}. ${escapeHtml(card.name)} · ⚡${card.power} 💨${card.speed} 🏃${card.agility}`,
+          `${card.slot}. ${escapeHtml(card.name)} · ⚡${card.power} 🛡️${card.stamina} 🏃${card.agility}`,
       ),
   ];
   const rounds = report.rounds.map((round) => {
@@ -339,7 +339,9 @@ export function renderAdminMatchDetail(report: BattleReport): string {
         : round.winnerUserId === report.challenger.id
           ? '🔴'
           : '🔵';
-    return `R${round.round} ${round.profileIcon} ${round.challengerScore}–${round.opponentScore} ${mark} · ${round.challengerPoints}–${round.opponentPoints}`;
+    const staminaTie =
+      round.winnerUserId !== null && round.challengerScore === round.opponentScore ? ' 🛡️' : '';
+    return `R${round.round} ${round.profileIcon} ${round.challengerScore}–${round.opponentScore} ${mark}${staminaTie} · ${round.challengerPoints}–${round.opponentPoints}`;
   });
   return [
     `🏁 <b>نتیجه مسابقه #${report.matchId}</b>`,
@@ -371,7 +373,7 @@ export function renderSearchPrompt(): string {
 export function renderSearchResults(query: string, cards: CardRow[]): string {
   const lines = cards.map(
     (card) =>
-      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.speed, card.agility)}`,
+      `#${card.id} · <b>${escapeHtml(card.name)}</b>\n${statLine(card.power, card.stamina, card.agility)}`,
   );
   return [
     '🔎 <b>نتایج جستجو</b>',

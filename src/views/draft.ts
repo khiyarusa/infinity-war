@@ -16,7 +16,7 @@ function name(player: Pick<DraftPlayerView, 'name'>): string {
 }
 
 function cardLine(card: DraftCardView): string {
-  return `⚡ <b>${card.power}</b> · 💨 <b>${card.speed}</b> · 🏃 <b>${card.agility}</b>`;
+  return `⚡ <b>${card.power}</b> · 🛡️ <b>${card.stamina}</b> · 🏃 <b>${card.agility}</b>`;
 }
 
 function playerHeader(player: DraftPlayerView): string {
@@ -102,7 +102,7 @@ export function renderCompleteCaption(view: DraftView): string {
     ];
     for (const [index, card] of (teamView?.cards ?? []).entries()) {
       lines.push(
-        `${index + 1}. <b>${escapeHtml(truncate(card.name, 28))}</b> · ⚡${card.power} 💨${card.speed} 🏃${card.agility}`,
+        `${index + 1}. <b>${escapeHtml(truncate(card.name, 28))}</b> · ⚡${card.power} 🛡️${card.stamina} 🏃${card.agility}`,
       );
     }
     return lines;

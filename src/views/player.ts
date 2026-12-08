@@ -36,7 +36,7 @@ export function renderHelp(): string {
     `Each duelist receives <b>${SHARDS_PER_MATCH} ${SHARD_SYMBOL}</b>. Anime cards appear one by one; claim them or outbid your rival in live auctions. Every team is built from <b>${TEAM_SIZE} cards</b>.`,
     '',
     '<b>3 · Fight with skill</b>',
-    'Battles are deterministic. Five rounds: balanced, power-focused, speed-focused, agility-focused, then balanced again.',
+    'Battles are deterministic. Five rounds: Balanced, Power, Stamina, Agility, and Finale. Stamina also wins exact score ties.',
     'Higher round points win. Aggregate combat score breaks a points tie. An exact tie is an official draw.',
     '',
     '<b>Progression</b>',

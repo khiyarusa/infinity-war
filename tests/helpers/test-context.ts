@@ -212,7 +212,7 @@ export async function seedCards(ctx: TestContext, count = 12): Promise<void> {
       ctx.deps.cards.createCard(trx, {
         name: `Seed Card ${index + 1}`,
         power: 30 + (index % 60),
-        speed: 40 + (index % 50),
+        stamina: 40 + (index % 50),
         agility: 50 + (index % 40),
         imageFileId: `seed-file-${index + 1}`,
         imageFileUniqueId: `seed-unique-${index + 1}`,

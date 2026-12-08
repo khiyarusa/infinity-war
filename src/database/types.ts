@@ -71,7 +71,7 @@ export interface CardsTable {
   name: string;
   normalized_name: string;
   power: number;
-  speed: number;
+  stamina: number;
   agility: number;
   image_file_id: string;
   image_file_unique_id: string;
@@ -94,7 +94,7 @@ export interface CardUploadSessionsTable {
   name: string | null;
   normalized_name: string | null;
   power: number | null;
-  speed: number | null;
+  stamina: number | null;
   agility: number | null;
   duplicate_card_ids: string | null;
   status: string;
@@ -139,7 +139,7 @@ export interface MatchDeckTable {
   position: number;
   name: string;
   power: number;
-  speed: number;
+  stamina: number;
   agility: number;
   image_file_id: string;
   image_file_unique_id: string;
@@ -298,10 +298,10 @@ export interface BattleRoundsTable {
   challenger_image_file_id: string;
   opponent_image_file_id: string;
   challenger_power: number;
-  challenger_speed: number;
+  challenger_stamina: number;
   challenger_agility: number;
   opponent_power: number;
-  opponent_speed: number;
+  opponent_stamina: number;
   opponent_agility: number;
   challenger_score: number;
   opponent_score: number;

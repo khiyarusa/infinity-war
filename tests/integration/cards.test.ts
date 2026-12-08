@@ -44,11 +44,11 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
 
   async function runWizard(
     sessionId: string,
-    values: { name: string; power: string; speed: string; agility: string },
+    values: { name: string; power: string; stamina: string; agility: string },
   ): Promise<UploadStepResult> {
     await ctx.deps.uploads.submitStep(sessionId, OWNER, values.name);
     await ctx.deps.uploads.submitStep(sessionId, OWNER, values.power);
-    await ctx.deps.uploads.submitStep(sessionId, OWNER, values.speed);
+    await ctx.deps.uploads.submitStep(sessionId, OWNER, values.stamina);
     return ctx.deps.uploads.submitStep(sessionId, OWNER, values.agility);
   }
 
@@ -57,7 +57,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
       ctx.deps.cards.createCard(trx, {
         name: input.name,
         power: 80,
-        speed: 70,
+        stamina: 70,
         agility: 60,
         imageFileId: input.fileId ?? input.fileUniqueId,
         imageFileUniqueId: input.fileUniqueId,
@@ -73,7 +73,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     const result = await runWizard(session.id, {
       name: 'Naruto Uzumaki',
       power: '90',
-      speed: '85',
+      stamina: '85',
       agility: '80',
     });
     expect(result.completedWizard).toBe(true);
@@ -86,7 +86,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     expect(card.name).toBe('Naruto Uzumaki');
     expect(card.normalized_name).toBe('naruto uzumaki');
     expect(card.power).toBe(90);
-    expect(card.speed).toBe(85);
+    expect(card.stamina).toBe(85);
     expect(card.agility).toBe(80);
     expect(card.archived_chat_id).toBe(ARCHIVE);
     expect(card.image_file_unique_id).toBe('unique:source-file-1');
@@ -122,7 +122,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     const result = await runWizard(session.id, {
       name: '  naruto    UZUMAKI ',
       power: '75',
-      speed: '75',
+      stamina: '75',
       agility: '75',
     });
     expect(result.duplicates).toHaveLength(1);
@@ -150,7 +150,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     const result = await runWizard(session.id, {
       name: 'Different Name',
       power: '50',
-      speed: '50',
+      stamina: '50',
       agility: '50',
     });
     expect(result.duplicates[0]?.reasons).toContain('file');
@@ -167,7 +167,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     expect(afterError.power).toBeNull();
 
     const next = await ctx.deps.uploads.submitStep(session.id, OWNER, '50');
-    expect(next.session.step).toBe('speed');
+    expect(next.session.step).toBe('stamina');
   });
 
   it('cancels an upload without creating a card', async () => {
@@ -186,7 +186,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     await runWizard(session.id, {
       name: 'Retry Card',
       power: '60',
-      speed: '60',
+      stamina: '60',
       agility: '60',
     });
     ctx.api.failNextPhoto = true;
@@ -208,7 +208,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     await runWizard(session.id, {
       name: 'Idempotent Card',
       power: '70',
-      speed: '70',
+      stamina: '70',
       agility: '70',
     });
     const first = await ctx.deps.uploads.confirm(session.id, OWNER, false);
@@ -243,7 +243,7 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
           ctx.deps.cards.createCard(trx, {
             name: `Concurrent ${index}`,
             power: 10 + index,
-            speed: 20 + index,
+            stamina: 20 + index,
             agility: 30 + index,
             imageFileId: `file-${index}`,
             imageFileUniqueId: `unique-concurrent-${index}`,

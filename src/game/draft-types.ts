@@ -13,7 +13,7 @@ export interface DraftCardView {
   position: number;
   name: string;
   power: number;
-  speed: number;
+  stamina: number;
   agility: number;
   imageFileId: string;
 }

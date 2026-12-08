@@ -1,6 +1,6 @@
-export const BATTLE_RULESET_VERSION = 1;
+export const BATTLE_RULESET_VERSION = 2;
 
-export type CombatProfile = 'balanced' | 'power' | 'speed' | 'agility';
+export type CombatProfile = 'balanced' | 'power' | 'stamina' | 'agility' | 'finale';
 
 export interface RoundProfile {
   round: number;
@@ -8,7 +8,7 @@ export interface RoundProfile {
   label: string;
   icon: string;
   powerWeight: number;
-  speedWeight: number;
+  staminaWeight: number;
   agilityWeight: number;
 }
 
@@ -18,9 +18,9 @@ export const ROUND_PROFILES: readonly RoundProfile[] = [
     profile: 'balanced',
     label: 'Balanced',
     icon: '⚖️',
-    powerWeight: 34,
-    speedWeight: 33,
-    agilityWeight: 33,
+    powerWeight: 35,
+    staminaWeight: 30,
+    agilityWeight: 35,
   },
   {
     round: 2,
@@ -28,17 +28,17 @@ export const ROUND_PROFILES: readonly RoundProfile[] = [
     label: 'Power',
     icon: '⚡',
     powerWeight: 60,
-    speedWeight: 20,
-    agilityWeight: 20,
+    staminaWeight: 25,
+    agilityWeight: 15,
   },
   {
     round: 3,
-    profile: 'speed',
-    label: 'Speed',
-    icon: '💨',
-    powerWeight: 20,
-    speedWeight: 60,
-    agilityWeight: 20,
+    profile: 'stamina',
+    label: 'Stamina',
+    icon: '🛡️',
+    powerWeight: 15,
+    staminaWeight: 60,
+    agilityWeight: 25,
   },
   {
     round: 4,
@@ -46,17 +46,17 @@ export const ROUND_PROFILES: readonly RoundProfile[] = [
     label: 'Agility',
     icon: '🌀',
     powerWeight: 20,
-    speedWeight: 20,
+    staminaWeight: 20,
     agilityWeight: 60,
   },
   {
     round: 5,
-    profile: 'balanced',
-    label: 'Balanced',
-    icon: '⚖️',
-    powerWeight: 34,
-    speedWeight: 33,
-    agilityWeight: 33,
+    profile: 'finale',
+    label: 'Finale',
+    icon: '🔥',
+    powerWeight: 40,
+    staminaWeight: 30,
+    agilityWeight: 30,
   },
 ] as const;
 

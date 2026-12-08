@@ -192,18 +192,18 @@ export class UploadService {
             .updateTable('card_upload_sessions')
             .set({
               power: parseCardStat(rawInput, 'قدرت'),
-              step: 'speed',
+              step: 'stamina',
               updated_at: new Date(),
             })
             .where('id', '=', sessionId)
             .execute();
           break;
         }
-        case 'speed': {
+        case 'stamina': {
           await trx
             .updateTable('card_upload_sessions')
             .set({
-              speed: parseCardStat(rawInput, 'سرعت'),
+              stamina: parseCardStat(rawInput, 'استقامت'),
               step: 'agility',
               updated_at: new Date(),
             })
@@ -358,7 +358,7 @@ export class UploadService {
         const created = await this.cards.createCard(trx, {
           name: session.name ?? '',
           power: session.power ?? 0,
-          speed: session.speed ?? 0,
+          stamina: session.stamina ?? 0,
           agility: session.agility ?? 0,
           imageFileId: archived.file_id,
           imageFileUniqueId: archived.file_unique_id,
@@ -387,7 +387,7 @@ export class UploadService {
           {
             name: created.name,
             power: created.power,
-            speed: created.speed,
+            stamina: created.stamina,
             agility: created.agility,
             duplicateIds: parseDuplicateIds(session.duplicate_card_ids),
             allowDuplicate,
@@ -478,7 +478,7 @@ export class UploadService {
       '💫 <b>SUPER NOVA · CARD ARCHIVE</b>',
       '',
       `🃏 <b>${name}</b>`,
-      `⚡ Power <b>${session.power ?? 0}</b> · 💨 Speed <b>${session.speed ?? 0}</b> · 🌀 Agility <b>${session.agility ?? 0}</b>`,
+      `⚡ Power <b>${session.power ?? 0}</b> · 🛡️ Stamina <b>${session.stamina ?? 0}</b> · 🌀 Agility <b>${session.agility ?? 0}</b>`,
       '',
       `<i>Uploaded by administrator ${session.admin_id}</i>`,
     ].join('\n');

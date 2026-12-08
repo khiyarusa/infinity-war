@@ -48,6 +48,7 @@ describeDb('database migrations', () => {
     expect(applied.some((result) => result.name === '001_initial')).toBe(true);
     expect(applied.some((result) => result.name === '002_phase2_draft')).toBe(true);
     expect(applied.some((result) => result.name === '003_phase3_battle')).toBe(true);
+    expect(applied.some((result) => result.name === '004_stamina')).toBe(true);
     expect(await tableExists('users')).toBe(true);
     expect(await tableExists('cards')).toBe(true);
     expect(await tableExists('matches')).toBe(true);
@@ -62,6 +63,21 @@ describeDb('database migrations', () => {
     expect(status.find((entry) => entry.name === '001_initial')?.status).toBe('executed');
     expect(status.find((entry) => entry.name === '002_phase2_draft')?.status).toBe('executed');
     expect(status.find((entry) => entry.name === '003_phase3_battle')?.status).toBe('executed');
+    expect(status.find((entry) => entry.name === '004_stamina')?.status).toBe('executed');
+
+    const staminaColumn = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM information_schema.columns
+      WHERE table_schema = ${databaseName} AND table_name = 'cards' AND column_name = 'stamina'
+    `.execute(tempDb);
+    expect(Number(staminaColumn.rows[0]?.total ?? 0)).toBe(1);
+
+    const rolledBackStamina = await rollbackLatest(tempDb);
+    expect(rolledBackStamina.some((result) => result.name === '004_stamina')).toBe(true);
+    const speedColumn = await sql<{ total: number }>`
+      SELECT COUNT(*) AS total FROM information_schema.columns
+      WHERE table_schema = ${databaseName} AND table_name = 'cards' AND column_name = 'speed'
+    `.execute(tempDb);
+    expect(Number(speedColumn.rows[0]?.total ?? 0)).toBe(1);
 
     const rolledBackPhase3 = await rollbackLatest(tempDb);
     expect(rolledBackPhase3.some((result) => result.name === '003_phase3_battle')).toBe(true);

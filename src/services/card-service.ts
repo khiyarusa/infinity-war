@@ -12,7 +12,7 @@ export interface DuplicateMatch {
 export interface CreateCardInput {
   name: string;
   power: number;
-  speed: number;
+  stamina: number;
   agility: number;
   imageFileId: string;
   imageFileUniqueId: string;
@@ -143,7 +143,7 @@ export class CardService {
 
   async createCard(executor: Database, input: CreateCardInput): Promise<CardRow> {
     assertStatValue(input.power, 'قدرت');
-    assertStatValue(input.speed, 'سرعت');
+    assertStatValue(input.stamina, 'استقامت');
     assertStatValue(input.agility, 'چابکی');
 
     const normalized = normalizeCardName(input.name);
@@ -175,7 +175,7 @@ export class CardService {
         name: input.name.trim(),
         normalized_name: normalized,
         power: input.power,
-        speed: input.speed,
+        stamina: input.stamina,
         agility: input.agility,
         image_file_id: input.imageFileId,
         image_file_unique_id: input.imageFileUniqueId,
@@ -206,13 +206,13 @@ export class CardService {
 
   async updateCard(
     cardId: number,
-    patch: { name?: string; power?: number; speed?: number; agility?: number },
+    patch: { name?: string; power?: number; stamina?: number; agility?: number },
   ): Promise<CardRow> {
     const values: {
       name?: string;
       normalized_name?: string;
       power?: number;
-      speed?: number;
+      stamina?: number;
       agility?: number;
       updated_at: Date;
     } = { updated_at: new Date() };
@@ -225,9 +225,9 @@ export class CardService {
       assertStatValue(patch.power, 'قدرت');
       values.power = patch.power;
     }
-    if (patch.speed !== undefined) {
-      assertStatValue(patch.speed, 'سرعت');
-      values.speed = patch.speed;
+    if (patch.stamina !== undefined) {
+      assertStatValue(patch.stamina, 'استقامت');
+      values.stamina = patch.stamina;
     }
     if (patch.agility !== undefined) {
       assertStatValue(patch.agility, 'چابکی');

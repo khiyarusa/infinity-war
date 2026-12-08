@@ -70,7 +70,7 @@ export function adminCardKeyboard(page: number, card: CardRow): InlineKeyboardMa
         { text: '⚡ قدرت', callback_data: CallbackData.adminCardEdit(card.id, 'power') },
       ],
       [
-        { text: '💨 سرعت', callback_data: CallbackData.adminCardEdit(card.id, 'speed') },
+        { text: '🛡️ استقامت', callback_data: CallbackData.adminCardEdit(card.id, 'stamina') },
         { text: '🌀 چابکی', callback_data: CallbackData.adminCardEdit(card.id, 'agility') },
       ],
       [{ text: '🔙 بازگشت به فهرست', callback_data: CallbackData.adminCards(page) }],

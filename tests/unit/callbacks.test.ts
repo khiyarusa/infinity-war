@@ -16,10 +16,13 @@ describe('callback data', () => {
     [CallbackData.menuRank(), { type: 'menu_rank' }],
     [CallbackData.menuHistory(), { type: 'menu_history' }],
     [CallbackData.battleStart(42), { type: 'battle_start', matchId: 42 }],
+    [CallbackData.rankPage(0), { type: 'rank_page', page: 0 }],
     [CallbackData.rankPage(2), { type: 'rank_page', page: 2 }],
+    [CallbackData.historyPage(0), { type: 'history_page', page: 0 }],
     [CallbackData.historyPage(1), { type: 'history_page', page: 1 }],
     [CallbackData.historyView(7), { type: 'history_view', resultId: 7 }],
     [CallbackData.adminHome(), { type: 'admin_home' }],
+    [CallbackData.adminCards(0), { type: 'admin_cards', page: 0 }],
     [CallbackData.adminCards(3), { type: 'admin_cards', page: 3 }],
     [CallbackData.adminCard(12), { type: 'admin_card', cardId: 12 }],
     [CallbackData.adminUploadHelp(), { type: 'admin_upload_help' }],
@@ -33,6 +36,7 @@ describe('callback data', () => {
       { type: 'admin_admins_remove_confirm', userId: 99 },
     ],
     [CallbackData.adminSearch(), { type: 'admin_search' }],
+    [CallbackData.adminMatches(0), { type: 'admin_matches', page: 0 }],
     [CallbackData.adminMatches(1), { type: 'admin_matches', page: 1 }],
     [CallbackData.adminMatch(9), { type: 'admin_match', resultId: 9 }],
     [CallbackData.adminCardToggle(9), { type: 'admin_card_toggle', cardId: 9 }],
@@ -68,6 +72,9 @@ describe('callback data', () => {
     expect(parseCallback('auction:bid:1:2:5:extra')).toBeNull();
     expect(parseCallback('admin:card:edit:mana:1')).toBeNull();
     expect(parseCallback('battle:start:0')).toBeNull();
+    expect(parseCallback('rank:page:-1')).toBeNull();
+    expect(parseCallback('admin:cards:-1')).toBeNull();
+    expect(parseCallback('admin:matches:abc')).toBeNull();
     expect(parseCallback('unknown:thing')).toBeNull();
   });
 

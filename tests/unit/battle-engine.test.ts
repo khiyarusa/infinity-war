@@ -3,12 +3,18 @@ import { resolveBattle } from '../../src/game/battle-engine.js';
 import type { BattleCard, BattleInput, BattleTeam } from '../../src/game/battle-types.js';
 import { BATTLE_RULESET_VERSION, ROUND_PROFILES } from '../../src/game/battle-ruleset.js';
 
-function card(id: number, slot: number, power: number, speed: number, agility: number): BattleCard {
+function card(
+  id: number,
+  slot: number,
+  power: number,
+  stamina: number,
+  agility: number,
+): BattleCard {
   return {
     cardId: id,
     name: `Card ${id}`,
     power,
-    speed,
+    stamina,
     agility,
     imageFileId: `file-${id}`,
     slot,
@@ -32,9 +38,9 @@ describe('deterministic battle engine', () => {
     expect(ROUND_PROFILES.map((profile) => profile.profile)).toEqual([
       'balanced',
       'power',
-      'speed',
+      'stamina',
       'agility',
-      'balanced',
+      'finale',
     ]);
     expect(ROUND_PROFILES).toHaveLength(5);
   });
@@ -59,14 +65,26 @@ describe('deterministic battle engine', () => {
       ),
     );
     expect(result.rulesetVersion).toBe(BATTLE_RULESET_VERSION);
-    expect(result.rounds[0]?.challengerScore).toBe(100 * 34 + 10 * 33 + 10 * 33);
-    expect(result.rounds[0]?.opponentScore).toBe(10 * 34 + 100 * 33 + 10 * 33);
-    expect(result.rounds[1]?.challengerScore).toBe(100 * 60 + 10 * 20 + 10 * 20);
-    expect(result.rounds[1]?.opponentScore).toBe(10 * 60 + 100 * 20 + 10 * 20);
-    expect(result.rounds[2]?.challengerScore).toBe(10 * 20 + 100 * 60 + 10 * 20);
-    expect(result.rounds[2]?.opponentScore).toBe(100 * 20 + 10 * 60 + 10 * 20);
+    expect(result.rounds[0]?.challengerScore).toBe(100 * 35 + 10 * 30 + 10 * 35);
+    expect(result.rounds[0]?.opponentScore).toBe(10 * 35 + 100 * 30 + 10 * 35);
+    expect(result.rounds[1]?.challengerScore).toBe(100 * 60 + 10 * 25 + 10 * 15);
+    expect(result.rounds[1]?.opponentScore).toBe(10 * 60 + 100 * 25 + 10 * 15);
+    expect(result.rounds[2]?.challengerScore).toBe(10 * 15 + 100 * 60 + 10 * 25);
+    expect(result.rounds[2]?.opponentScore).toBe(100 * 15 + 10 * 60 + 10 * 25);
     expect(result.rounds[3]?.challengerScore).toBe(10 * 20 + 10 * 20 + 100 * 60);
     expect(result.rounds[3]?.opponentScore).toBe(100 * 20 + 10 * 20 + 10 * 60);
+    expect(result.rounds[4]?.challengerScore).toBe(50 * 40 + 50 * 30 + 50 * 30);
+  });
+
+  it('uses Stamina as the deterministic tie-break for equal combat scores', () => {
+    const challenger = [1, 2, 3, 4, 5].map((slot) => card(slot, slot, 50, 80, 50));
+    const opponent = [11, 12, 13, 14, 15].map((id, index) => card(id, index + 1, 75, 20, 50));
+    const result = resolveBattle(input(challenger, opponent));
+    const powerRound = result.rounds[1];
+    expect(powerRound?.challengerScore).toBe(powerRound?.opponentScore);
+    expect(powerRound?.winnerUserId).toBe(1);
+    expect(powerRound?.challengerPoints).toBe(3);
+    expect(powerRound?.narrative).toContain('Stamina');
   });
 
   it('handles exact draws, aggregate tie-breaks, and decisive points', () => {

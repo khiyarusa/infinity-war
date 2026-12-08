@@ -159,7 +159,7 @@ export async function handleAdminCardToggle(
 export async function handleAdminCardEditPrompt(
   ctx: Context,
   cardId: number,
-  field: 'name' | 'power' | 'speed' | 'agility',
+  field: 'name' | 'power' | 'stamina' | 'agility',
   deps: AppDependencies,
 ): Promise<void> {
   const userId = await requireAdminCallback(ctx, deps);
@@ -367,7 +367,7 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
       const field =
         payload.field === 'name' ||
         payload.field === 'power' ||
-        payload.field === 'speed' ||
+        payload.field === 'stamina' ||
         payload.field === 'agility'
           ? payload.field
           : null;
@@ -382,7 +382,7 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
           : await deps.cards.updateCard(cardId, {
               [field]: parseCardStat(
                 text,
-                field === 'power' ? 'قدرت' : field === 'speed' ? 'سرعت' : 'چابکی',
+                field === 'power' ? 'قدرت' : field === 'stamina' ? 'استقامت' : 'چابکی',
               ),
             });
       await deps.permissions.logAction(ctx.from.id, 'card.update', 'card', String(cardId), {
@@ -450,7 +450,7 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
         const field =
           payload.field === 'name' ||
           payload.field === 'power' ||
-          payload.field === 'speed' ||
+          payload.field === 'stamina' ||
           payload.field === 'agility'
             ? payload.field
             : null;

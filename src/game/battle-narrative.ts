@@ -3,34 +3,41 @@ import type { CombatProfile } from './battle-ruleset.js';
 const PROFILE_VERBS: Record<CombatProfile, string> = {
   balanced: 'edges out',
   power: 'overpowers',
-  speed: 'outpaces',
+  stamina: 'outlasts',
   agility: 'outmaneuvers',
+  finale: 'closes out',
 };
 
 const DRAW_LINES = [
-  'The two cards cancel each other out in a perfect standoff.',
-  'Neither fighter gives an inch; the round ends level.',
-  'A mirrored clash leaves no clear advantage.',
-  'The exchange ends in a deadlock.',
-  'Both cards land with equal force.',
+  'Both cards score the same; the round is level.',
+  'Neither card finds a scoring edge.',
+  'The scores match exactly and the round is shared.',
+  'The exchange produces an exact score tie.',
+  'No advantage either way; the round is drawn.',
+];
+
+const TIEBREAK_LINES = [
+  'The scores are level, and the higher Stamina takes the round.',
+  'An exact score tie is settled by the Stamina tie-break.',
+  'With combat scores equal, Stamina decides the round.',
 ];
 
 const DECISIVE_LINES = [
-  'A devastating exchange leaves no doubt.',
-  'The arena shakes as the gap opens wide.',
-  'One card simply overwhelms the other.',
+  'The scoring gap is decisive.',
+  'There is no realistic comeback in this exchange.',
+  'A large score advantage settles the round.',
 ];
 
 const CLEAR_LINES = [
-  'A clear advantage decides the round.',
-  'The winning card controls the tempo.',
-  'A well-earned edge tips the exchange.',
+  'A clear scoring edge takes the round.',
+  'The better card controls the exchange.',
+  'A comfortable score margin secures the round.',
 ];
 
 const NARROW_LINES = [
-  'A razor-thin margin separates the two cards.',
-  'The round is decided in the final beat.',
-  'Only the smallest edge makes the difference.',
+  'The round is decided by a narrow score margin.',
+  'Only a small scoring edge separates the cards.',
+  'The round comes down to the final points.',
 ];
 
 /**
@@ -44,11 +51,15 @@ export function narrateRound(
   margin: number,
   roundNumber: number,
 ): string {
-  if (!winnerName || !loserName || margin === 0) {
+  if (!winnerName || !loserName) {
     return DRAW_LINES[(roundNumber - 1) % DRAW_LINES.length] ?? DRAW_LINES[0]!;
   }
 
   const verb = PROFILE_VERBS[profile];
+  if (margin === 0) {
+    const line = TIEBREAK_LINES[(roundNumber - 1) % TIEBREAK_LINES.length] ?? TIEBREAK_LINES[0]!;
+    return `${winnerName} matches ${loserName}'s score. ${line}`;
+  }
   if (margin >= 2_000) {
     const line = DECISIVE_LINES[(roundNumber - 1) % DECISIVE_LINES.length] ?? DECISIVE_LINES[0]!;
     return `${winnerName} ${verb} ${loserName}. ${line}`;

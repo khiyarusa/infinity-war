@@ -32,7 +32,7 @@ export type ParsedCallback =
   | {
       type: 'admin_card_edit';
       cardId: number;
-      field: 'name' | 'power' | 'speed' | 'agility';
+      field: 'name' | 'power' | 'stamina' | 'agility';
     }
   | { type: 'upload_confirm'; sessionId: string }
   | { type: 'upload_confirm_duplicate'; sessionId: string }
@@ -71,7 +71,7 @@ export const CallbackData = {
   adminMatches: (page: number): string => `admin:matches:${page}`,
   adminMatch: (resultId: number): string => `admin:match:${resultId}`,
   adminCardToggle: (cardId: number): string => `admin:card:toggle:${cardId}`,
-  adminCardEdit: (cardId: number, field: 'name' | 'power' | 'speed' | 'agility'): string =>
+  adminCardEdit: (cardId: number, field: 'name' | 'power' | 'stamina' | 'agility'): string =>
     `admin:card:edit:${field}:${cardId}`,
   uploadConfirm: (sessionId: string): string => `upload:confirm:${sessionId}`,
   uploadConfirmDuplicate: (sessionId: string): string => `upload:confirmdup:${sessionId}`,
@@ -84,6 +84,13 @@ export const CallbackData = {
 function id(value: string | undefined): number | null {
   if (!isNumericId(value)) return null;
   return Number(value);
+}
+
+function pageNumber(value: string | undefined): number | null {
+  if (value === undefined) return 0;
+  if (!/^\d{1,6}$/.test(value)) return null;
+  const page = Number(value);
+  return Number.isSafeInteger(page) ? page : null;
 }
 
 function draftPosition(value: string | undefined): number | null {
@@ -137,14 +144,14 @@ export function parseCallback(data: string): ParsedCallback | null {
 
   if (head === 'rank') {
     if (parts[1] !== 'page') return null;
-    const page = parts[2] === undefined ? 0 : id(parts[2]);
+    const page = pageNumber(parts[2]);
     if (page === null) return null;
     return { type: 'rank_page', page };
   }
 
   if (head === 'history') {
     if (parts[1] === 'page') {
-      const page = parts[2] === undefined ? 0 : id(parts[2]);
+      const page = pageNumber(parts[2]);
       if (page === null) return null;
       return { type: 'history_page', page };
     }
@@ -196,7 +203,7 @@ export function parseCallback(data: string): ParsedCallback | null {
     case 'search':
       return { type: 'admin_search' };
     case 'matches': {
-      const page = parts[2] === undefined ? 0 : id(parts[2]);
+      const page = pageNumber(parts[2]);
       if (page === null) return null;
       return { type: 'admin_matches', page };
     }
@@ -216,7 +223,7 @@ export function parseCallback(data: string): ParsedCallback | null {
         const cardId = id(parts[4]);
         if (
           cardId === null ||
-          (field !== 'name' && field !== 'power' && field !== 'speed' && field !== 'agility')
+          (field !== 'name' && field !== 'power' && field !== 'stamina' && field !== 'agility')
         ) {
           return null;
         }
@@ -227,7 +234,7 @@ export function parseCallback(data: string): ParsedCallback | null {
       return { type: 'admin_card', cardId };
     }
     case 'cards': {
-      const page = parts[2] === undefined ? 0 : id(parts[2]);
+      const page = pageNumber(parts[2]);
       if (page === null) return null;
       return { type: 'admin_cards', page };
     }

@@ -21,7 +21,7 @@ function teamLines(player: BattleReportPlayer, crossed: boolean): string[] {
     .slice()
     .sort((left, right) => left.slot - right.slot)
     .map((card) => {
-      const line = `${card.slot}. ${cardName(card.name)} · ⚡${card.power} 💨${card.speed} 🏃${card.agility}`;
+      const line = `${card.slot}. ${cardName(card.name)} · ⚡${card.power} 🛡️${card.stamina} 🏃${card.agility}`;
       return crossed ? `<s>${line}</s>` : line;
     });
 }
@@ -41,7 +41,7 @@ export function renderBattleIntro(lineup: BattleLineup): string {
     '',
     'Five cards. Five rounds. No luck.',
     '',
-    '⚖️ Balanced → ⚡ Power → 💨 Speed → 🌀 Agility → ⚖️ Balanced',
+    '⚖️ Balanced → ⚡ Power → 🛡️ Stamina → 🌀 Agility → 🔥 Finale',
     '',
     `🔴 ${list(lineup.challenger.cards)}`,
     `🔵 ${list(lineup.opponent.cards)}`,
@@ -60,7 +60,9 @@ export function renderBattleResult(report: BattleReport): string {
 
   const roundLines = report.rounds.map((round) => {
     const mark = marker(round.winnerUserId, report);
-    return `R${round.round} ${round.profileIcon} ${round.challengerScore}–${round.opponentScore} ${mark}`;
+    const staminaTie =
+      round.winnerUserId !== null && round.challengerScore === round.opponentScore ? '🛡️' : '';
+    return `R${round.round} ${round.profileIcon} ${round.challengerScore}–${round.opponentScore} ${mark}${staminaTie}`;
   });
 
   const loserIsChallenger = report.loserUserId === report.challenger.id;
@@ -73,8 +75,10 @@ export function renderBattleResult(report: BattleReport): string {
     `🏆 ${report.winnerUserId === null ? 'Result: <b>DRAW</b>' : `Winner: <b>${escapeHtml(truncate(winnerName, 40))}</b>`}`,
     `Points: <b>${report.challenger.points} – ${report.opponent.points}</b> · Aggregate: <b>${report.challenger.score} – ${report.opponent.score}</b>`,
     '',
-    '⚖️ Balanced · ⚡ Power · 💨 Speed · 🌀 Agility',
+    '⚖️ Balanced · ⚡ Power · 🛡️ Stamina · 🌀 Agility · 🔥 Finale',
     ...roundLines,
+    '',
+    '🛡️ = equal scores, decided by Stamina',
     '',
     `🔴 ${name(report.challenger.name)} · <b>${report.challenger.points}</b> pts`,
     ...teamLines(report.challenger, loserIsChallenger),

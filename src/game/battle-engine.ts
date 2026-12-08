@@ -29,7 +29,7 @@ function assertCard(card: BattleCard): void {
   }
   for (const [label, value] of [
     ['power', card.power],
-    ['speed', card.speed],
+    ['stamina', card.stamina],
     ['agility', card.agility],
   ] as const) {
     if (!Number.isInteger(value) || value < 1 || value > 100) {
@@ -57,7 +57,7 @@ function scoreCard(card: BattleCard, profileIndex: number): number {
   if (!profile) throw new Error('Battle round profile is missing');
   return (
     card.power * profile.powerWeight +
-    card.speed * profile.speedWeight +
+    card.stamina * profile.staminaWeight +
     card.agility * profile.agilityWeight
   );
 }
@@ -110,6 +110,14 @@ export function resolveBattle(input: BattleInput): BattleResult {
       roundChallengerPoints = ROUND_WIN_POINTS;
       roundOpponentPoints = 0;
     } else if (opponentScore > challengerScore) {
+      winnerId = input.opponent.userId;
+      roundChallengerPoints = 0;
+      roundOpponentPoints = ROUND_WIN_POINTS;
+    } else if (challengerCard.stamina > opponentCard.stamina) {
+      winnerId = input.challenger.userId;
+      roundChallengerPoints = ROUND_WIN_POINTS;
+      roundOpponentPoints = 0;
+    } else if (opponentCard.stamina > challengerCard.stamina) {
       winnerId = input.opponent.userId;
       roundChallengerPoints = 0;
       roundOpponentPoints = ROUND_WIN_POINTS;

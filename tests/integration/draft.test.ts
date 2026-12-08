@@ -160,7 +160,7 @@ describeDb('card draft, claims, fallback, and completion (MySQL integration)', (
     const first = await currentDeck(match.id);
     await ctx.db
       .updateTable('cards')
-      .set({ name: 'Changed', power: 1, speed: 1, agility: 1 })
+      .set({ name: 'Changed', power: 1, stamina: 1, agility: 1 })
       .where('id', '=', first.card_id)
       .execute();
     const view = await ctx.deps.draft.loadView(match.id);

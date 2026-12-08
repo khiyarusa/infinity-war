@@ -55,7 +55,7 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
         ctx.deps.cards.createCard(trx, {
           name,
           power: stats[0],
-          speed: stats[1],
+          stamina: stats[1],
           agility: stats[2],
           imageFileId: `battle-image-${name}`,
           imageFileUniqueId: `battle-unique-${name}`,
@@ -152,7 +152,7 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
           position: index,
           name: a.name,
           power: a.power,
-          speed: a.speed,
+          stamina: a.stamina,
           agility: a.agility,
           image_file_id: a.image_file_id,
           image_file_unique_id: a.image_file_unique_id,
@@ -170,7 +170,7 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
           position: index + 5,
           name: b.name,
           power: b.power,
-          speed: b.speed,
+          stamina: b.stamina,
           agility: b.agility,
           image_file_id: b.image_file_id,
           image_file_unique_id: b.image_file_unique_id,
@@ -293,9 +293,9 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
     expect(rounds.map((round) => round.profile)).toEqual([
       'balanced',
       'power',
-      'speed',
+      'stamina',
       'agility',
-      'balanced',
+      'finale',
     ]);
     expect(rounds.every((round) => round.winner_user_id === setup.challenger)).toBe(true);
 
@@ -467,7 +467,7 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
       ctx.deps.cards.createCard(trx, {
         name: 'Admin Edit Card',
         power: 50,
-        speed: 50,
+        stamina: 50,
         agility: 50,
         imageFileId: 'admin-edit-file',
         imageFileUniqueId: 'admin-edit-unique',
@@ -477,14 +477,14 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
       }),
     );
     await expect(ctx.deps.cards.updateCard(card.id, { power: 0 })).rejects.toThrow();
-    await expect(ctx.deps.cards.updateCard(card.id, { speed: 101 })).rejects.toThrow();
+    await expect(ctx.deps.cards.updateCard(card.id, { stamina: 101 })).rejects.toThrow();
     const updated = await ctx.deps.cards.updateCard(card.id, {
       name: 'Renamed Card',
       power: 99,
-      speed: 88,
+      stamina: 88,
       agility: 77,
     });
-    expect(updated).toMatchObject({ name: 'Renamed Card', power: 99, speed: 88, agility: 77 });
+    expect(updated).toMatchObject({ name: 'Renamed Card', power: 99, stamina: 88, agility: 77 });
     const inactive = await ctx.deps.cards.setActive(card.id, false);
     expect(inactive.is_active).toBe(0);
     expect(await ctx.deps.permissions.hasPermission(900000002, 'matches.view')).toBe(true);
@@ -561,7 +561,7 @@ describeDb('deterministic battle, progression, rating, and history (MySQL integr
     await ctx.deps.cards.updateCard(1, {
       name: 'Edited Forever',
       power: 1,
-      speed: 1,
+      stamina: 1,
       agility: 1,
     });
     await ctx.deps.cards.setActive(1, false);

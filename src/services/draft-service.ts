@@ -53,7 +53,7 @@ function deckToCard(row: MatchDeckRow): DraftCardView {
     position: row.position,
     name: row.name,
     power: row.power,
-    speed: row.speed,
+    stamina: row.stamina,
     agility: row.agility,
     imageFileId: row.image_file_id,
   };
@@ -147,7 +147,7 @@ export class DraftService {
             position,
             name: card.name,
             power: card.power,
-            speed: card.speed,
+            stamina: card.stamina,
             agility: card.agility,
             image_file_id: card.image_file_id,
             image_file_unique_id: card.image_file_unique_id,
