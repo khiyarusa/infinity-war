@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../brand.js';
 import { GAME_ICON, SHARDS_PER_MATCH, SHARD_SYMBOL, TEAM_SIZE } from '../game/constants.js';
 import type { MatchView, QueuePlayerView } from '../game/notifier.js';
 import { duelLobbyKeyboard, queueKeyboard } from '../keyboards/player.js';
@@ -10,7 +11,7 @@ function name(value: string): string {
 export function renderLobby(view: MatchView): string {
   return [
     `${GAME_ICON} <b>DUEL CHALLENGE</b>`,
-    '<i>Super Nova · Group Arena</i>',
+    `<i>${BRAND_NAME} · Group Arena</i>`,
     '',
     `${name(view.challenger.name)} is waiting for an opponent.`,
     '',
@@ -24,7 +25,7 @@ export function renderLobby(view: MatchView): string {
 export function renderAccepted(view: MatchView): string {
   return [
     '🔥 <b>DUEL ACCEPTED</b>',
-    '<i>Super Nova · Group Arena</i>',
+    `<i>${BRAND_NAME} · Group Arena</i>`,
     '',
     `👑 ${name(view.challenger.name)}`,
     '🆚',
@@ -51,7 +52,7 @@ export function renderCancelled(
       : `${name(view.challenger.name)} closed this challenge.`;
   return [
     title,
-    '<i>Super Nova · Group Arena</i>',
+    `<i>${BRAND_NAME} · Group Arena</i>`,
     '',
     detail,
     '',
@@ -67,7 +68,7 @@ export function renderExpired(view: MatchView): string {
 export function renderQuickMatch(view: MatchView): string {
   return [
     '⚡ <b>QUICK MATCH FOUND</b>',
-    '<i>Super Nova · Group Arena</i>',
+    `<i>${BRAND_NAME} · Group Arena</i>`,
     '',
     `🥷 ${name(view.challenger.name)}`,
     '🆚',
@@ -85,7 +86,7 @@ export function renderQuickMatch(view: MatchView): string {
 export function renderQueueStatus(player: QueuePlayerView): string {
   return [
     '⚡ <b>QUICK MATCH</b>',
-    '<i>Super Nova · Matchmaking</i>',
+    `<i>${BRAND_NAME} · Matchmaking</i>`,
     '',
     `Searching for a rival in this group…`,
     '',
@@ -99,16 +100,19 @@ export function renderQueueStatus(player: QueuePlayerView): string {
 export function renderQueueMatched(): string {
   return [
     '✅ <b>OPPONENT FOUND</b>',
-    '<i>Super Nova · Matchmaking</i>',
+    `<i>${BRAND_NAME} · Matchmaking</i>`,
     '',
     'A quick match is ready below.',
   ].join('\n');
 }
 
 export function renderQueueLeft(): string {
-  return ['✖ <b>QUEUE LEFT</b>', '<i>Super Nova · Matchmaking</i>', '', 'Search cancelled.'].join(
-    '\n',
-  );
+  return [
+    '✖ <b>QUEUE LEFT</b>',
+    `<i>${BRAND_NAME} · Matchmaking</i>`,
+    '',
+    'Search cancelled.',
+  ].join('\n');
 }
 
 export function lobbyOptions(view: MatchView) {

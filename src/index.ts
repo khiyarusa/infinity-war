@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { loadConfig, requireBotToken } from './config/env.js';
 import { createDependencies } from './app/dependencies.js';
 import { startHealthServer } from './app/health.js';
-import { createBot, configureBotCommands } from './bot/bot.js';
+import { createBot, configureBotProfile } from './bot/bot.js';
 import {
   closeDatabase,
   createDatabase,
@@ -157,16 +157,16 @@ async function run(): Promise<void> {
   await deps.battle.reconcileOnStartup();
   startIntervals();
 
-  await configureBotCommands(bot).catch((error: unknown) => {
-    logger.warn({ err: error }, 'failed to register bot commands');
+  await configureBotProfile(bot).catch((error: unknown) => {
+    logger.warn({ err: error }, 'failed to configure the bot profile');
   });
 
-  logger.info('starting Super Nova bot with long polling');
+  logger.info('starting Infinity War bot with long polling');
   await bot.start({
     allowed_updates: ['message', 'callback_query'],
     drop_pending_updates: false,
     onStart: (botInfo) => {
-      logger.info({ botId: botInfo.id, username: botInfo.username }, 'Super Nova is online');
+      logger.info({ botId: botInfo.id, username: botInfo.username }, 'Infinity War is online');
     },
   });
 
@@ -177,6 +177,6 @@ async function run(): Promise<void> {
 }
 
 run().catch((error: unknown) => {
-  bootstrapLogger.fatal({ err: error }, 'failed to start Super Nova');
+  bootstrapLogger.fatal({ err: error }, 'failed to start Infinity War');
   process.exit(1);
 });

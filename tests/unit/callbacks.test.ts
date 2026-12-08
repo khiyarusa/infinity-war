@@ -54,6 +54,14 @@ describe('callback data', () => {
       CallbackData.adminUploaderPurgeConfirm(9),
       { type: 'admin_uploader_purge_confirm', userId: 9 },
     ],
+    [CallbackData.adminSettings(), { type: 'admin_settings' }],
+    [CallbackData.adminSetting('upload_group'), { type: 'admin_setting', key: 'upload_group' }],
+    [
+      CallbackData.adminSetting('support_username'),
+      { type: 'admin_setting', key: 'support_username' },
+    ],
+    [CallbackData.adminReset(), { type: 'admin_reset' }],
+    [CallbackData.adminResetConfirm(), { type: 'admin_reset_confirm' }],
     [CallbackData.adminCardToggle(9), { type: 'admin_card_toggle', cardId: 9 }],
     [
       CallbackData.adminCardEdit(9, 'power'),
@@ -90,6 +98,8 @@ describe('callback data', () => {
     expect(parseCallback('rank:page:-1')).toBeNull();
     expect(parseCallback('admin:cards:-1')).toBeNull();
     expect(parseCallback('admin:matches:abc')).toBeNull();
+    expect(parseCallback('admin:setting:unknown')).toBeNull();
+    expect(parseCallback('admin:reset:extra')).toBeNull();
     expect(parseCallback('unknown:thing')).toBeNull();
   });
 

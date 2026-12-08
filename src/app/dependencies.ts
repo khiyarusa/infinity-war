@@ -5,6 +5,7 @@ import { AdminFlowService } from '../services/admin-flow-service.js';
 import { BattleService } from '../services/battle-service.js';
 import { CardService } from '../services/card-service.js';
 import { ConfigService } from '../services/config-service.js';
+import { DatabaseResetService } from '../services/database-reset-service.js';
 import { DraftService } from '../services/draft-service.js';
 import { HistoryService } from '../services/history-service.js';
 import { MatchService } from '../services/match-service.js';
@@ -29,6 +30,7 @@ export interface AppDependencies {
   users: UserService;
   permissions: PermissionService;
   configService: ConfigService;
+  reset: DatabaseResetService;
   membership: MembershipService;
   cards: CardService;
   uploads: UploadService;
@@ -54,6 +56,7 @@ export function createDependencies(
   const users = new UserService(db);
   const permissions = new PermissionService(db, config, logger);
   const configService = new ConfigService(db, config, logger);
+  const reset = new DatabaseResetService(db, permissions, config, api, logger);
   const membership = new MembershipService(api, configService, config, logger);
   const cards = new CardService(db);
   const uploads = new UploadService(db, cards, permissions, configService, api, logger);
@@ -78,6 +81,7 @@ export function createDependencies(
     users,
     permissions,
     configService,
+    reset,
     membership,
     cards,
     uploads,

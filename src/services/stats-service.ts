@@ -3,10 +3,12 @@ import type { Database } from '../database/client.js';
 export interface BotStats {
   users: number;
   cards: number;
+  activeCards: number;
   matches: number;
   activeMatches: number;
   queuedPlayers: number;
   admins: number;
+  uploaders: number;
 }
 
 export interface AdminStats extends BotStats {
@@ -32,6 +34,8 @@ export class StatsService {
       activeMatches,
       queuedPlayers,
       admins,
+      uploaders,
+      activeCards,
       usersToday,
       cardsToday,
       matchesToday,
@@ -61,6 +65,19 @@ export class StatsService {
         .execute()
         .then((rows) => new Set(rows.map((row) => row.user_id)).size),
       this.db
+        .selectFrom('user_roles as ur')
+        .innerJoin('roles as r', 'r.id', 'ur.role_id')
+        .select('ur.user_id')
+        .where('r.code', '=', 'uploader')
+        .execute()
+        .then((rows) => new Set(rows.map((row) => row.user_id)).size),
+      this.db
+        .selectFrom('cards')
+        .select((eb) => eb.fn.countAll<number>().as('count'))
+        .where('is_active', '=', 1)
+        .executeTakeFirst()
+        .then((row) => Number(row?.count ?? 0)),
+      this.db
         .selectFrom('users')
         .select((eb) => eb.fn.countAll<number>().as('count'))
         .where('created_at', '>=', start)
@@ -83,10 +100,12 @@ export class StatsService {
     return {
       users,
       cards,
+      activeCards,
       matches,
       activeMatches,
       queuedPlayers,
       admins,
+      uploaders,
       usersToday,
       cardsToday,
       matchesToday,

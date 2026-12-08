@@ -21,8 +21,12 @@ import {
   adminUploaderRemoveConfirmKeyboard,
   adminUploadersKeyboard,
   adminRemoveConfirmKeyboard,
+  adminResetConfirmKeyboard,
+  adminResetKeyboard,
   adminSearchPromptKeyboard,
   adminSearchResultsKeyboard,
+  adminSettingKeyboard,
+  adminSettingsKeyboard,
   adminStatsKeyboard,
 } from '../../keyboards/admin.js';
 import {
@@ -49,8 +53,13 @@ import {
   renderNoAdminAccess,
   renderRemoveAdminConfirm,
   renderRemoveAdminSuccess,
+  renderResetConfirm,
+  renderResetPanel,
+  renderResetResult,
   renderSearchPrompt,
   renderSearchResults,
+  renderSettingPrompt,
+  renderSettings,
   renderUploadHelp,
   renderUploaderAddConfirm,
   renderUploaderAddPrompt,
@@ -62,15 +71,23 @@ import {
   renderUploaders,
 } from '../../views/admin.js';
 import { parseCardStat } from '../../shared/validation.js';
+import { describeSettingKey, isEditableSettingKey } from '../../services/config-service.js';
 
 async function renderHome(
   ctx: Context,
   deps: AppDependencies,
 ): Promise<{ text: string; isOwner: boolean }> {
   const user = await ensureUserFromContext(ctx, deps);
-  const roleTitle = await deps.permissions.getRoleTitleFa(user.telegram_id);
-  const isOwner = await deps.permissions.isOwner(user.telegram_id);
-  return { text: renderAdminHome(user.first_name, roleTitle), isOwner };
+  const [roleTitle, isOwner, stats, settings] = await Promise.all([
+    deps.permissions.getRoleTitleFa(user.telegram_id),
+    deps.permissions.isOwner(user.telegram_id),
+    deps.stats.getStats(),
+    deps.configService.getSettingsOverview(),
+  ]);
+  return {
+    text: renderAdminHome(user.first_name, roleTitle, stats, settings),
+    isOwner,
+  };
 }
 
 export async function handleAdminCommand(ctx: Context, deps: AppDependencies): Promise<void> {
@@ -361,6 +378,66 @@ export async function handleAdminMatch(
   await editCallbackMessage(ctx, deps, renderAdminMatchDetail(report), adminMatchDetailKeyboard(0));
 }
 
+export async function handleAdminSettings(ctx: Context, deps: AppDependencies): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requireOwner(userId);
+  const settings = await deps.configService.getSettingsOverview();
+  await editCallbackMessage(ctx, deps, renderSettings(settings), adminSettingsKeyboard());
+}
+
+export async function handleAdminSettingPrompt(
+  ctx: Context,
+  key: string,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requireOwner(userId);
+  if (!isEditableSettingKey(key)) {
+    await answerCallback(ctx, 'این تنظیم قابل ویرایش نیست.', true);
+    return;
+  }
+  const settings = await deps.configService.getSettingsOverview();
+  await deps.adminFlows.set(
+    userId,
+    ctx.chat?.id ?? userId,
+    ctx.callbackQuery?.message?.message_id ?? null,
+    ADMIN_FLOWS.settingsSet,
+    key,
+  );
+  await editCallbackMessage(ctx, deps, renderSettingPrompt(key, settings), adminSettingKeyboard());
+}
+
+export async function handleAdminResetPanel(ctx: Context, deps: AppDependencies): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requireOwner(userId);
+  const summary = await deps.reset.getSummary();
+  await editCallbackMessage(ctx, deps, renderResetPanel(summary), adminResetKeyboard(summary));
+}
+
+export async function handleAdminResetConfirmPrompt(
+  ctx: Context,
+  deps: AppDependencies,
+): Promise<void> {
+  const userId = await requireAdminCallback(ctx, deps);
+  if (userId === null) return;
+  await deps.permissions.requireOwner(userId);
+  const summary = await deps.reset.getSummary();
+  if (summary.activeMatches > 0) {
+    await answerCallback(ctx, 'ابتدا مسابقات فعال را تمام یا لغو کنید.', true);
+    return;
+  }
+  await deps.adminFlows.set(
+    userId,
+    ctx.chat?.id ?? userId,
+    ctx.callbackQuery?.message?.message_id ?? null,
+    ADMIN_FLOWS.databaseReset,
+  );
+  await editCallbackMessage(ctx, deps, renderResetConfirm(summary), adminResetConfirmKeyboard());
+}
+
 export async function handleAdminUploadHelp(ctx: Context, deps: AppDependencies): Promise<void> {
   const userId = await requireAdminCallback(ctx, deps);
   if (userId === null) return;
@@ -549,6 +626,88 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
       return true;
     }
 
+    if (flow.flow === ADMIN_FLOWS.settingsSet) {
+      await deps.permissions.requireOwner(ctx.from.id);
+      const key = flow.payload ?? '';
+      if (!isEditableSettingKey(key)) {
+        await deps.adminFlows.clear(ctx.from.id);
+        return true;
+      }
+      try {
+        await deps.configService.updateSetting(key, text, ctx.from.id);
+      } catch (error) {
+        const settings = await deps.configService.getSettingsOverview();
+        const errorText = `⚠️ ${adminFacingError(error)}\n\n${renderSettingPrompt(key, settings)}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminSettingKeyboard(),
+            })
+            .catch(() => undefined);
+        }
+        return true;
+      }
+      await deps.adminFlows.clear(ctx.from.id);
+      const settings = await deps.configService.getSettingsOverview();
+      const success = renderSettings(settings, `${describeSettingKey(key)} بروزرسانی شد.`);
+      if (flow.message_id) {
+        await deps.api.editMessageText(flow.chat_id, flow.message_id, success, {
+          ...replyOptions,
+          reply_markup: adminSettingsKeyboard(),
+        });
+      } else {
+        await deps.api.sendMessage(flow.chat_id, success, {
+          ...replyOptions,
+          reply_markup: adminSettingsKeyboard(),
+        });
+      }
+      return true;
+    }
+
+    if (flow.flow === ADMIN_FLOWS.databaseReset) {
+      await deps.permissions.requireOwner(ctx.from.id);
+      if (text !== 'RESET') {
+        await deps.adminFlows.clear(ctx.from.id);
+        const home = await renderHome(ctx, deps);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, home.text, {
+            ...replyOptions,
+            reply_markup: adminHomeKeyboard(home.isOwner),
+          });
+        }
+        return true;
+      }
+      try {
+        const result = await deps.reset.reset(ctx.from.id);
+        await deps.adminFlows.clear(ctx.from.id);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, renderResetResult(result), {
+            ...replyOptions,
+            reply_markup: adminBackKeyboard(),
+          });
+        } else {
+          await deps.api.sendMessage(flow.chat_id, renderResetResult(result), {
+            ...replyOptions,
+            reply_markup: adminBackKeyboard(),
+          });
+        }
+      } catch (error) {
+        await deps.adminFlows.clear(ctx.from.id);
+        const summary = await deps.reset.getSummary();
+        const text = `⚠️ ${adminFacingError(error)}\n\n${renderResetPanel(summary)}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, text, {
+              ...replyOptions,
+              reply_markup: adminResetKeyboard(summary),
+            })
+            .catch(() => undefined);
+        }
+      }
+      return true;
+    }
+
     if (flow.flow === ADMIN_FLOWS.cardEdit) {
       await deps.permissions.requirePermission(ctx.from.id, 'cards.manage');
       let payload: { cardId?: unknown; field?: unknown };
@@ -671,6 +830,88 @@ export async function handleAdminText(ctx: Context, deps: AppDependencies): Prom
             .sendMessage(flow.chat_id, errorText, {
               ...replyOptions,
               reply_markup: adminUploaderAddKeyboard(),
+            })
+            .catch(() => undefined);
+        }
+      }
+      return true;
+    }
+
+    if (flow.flow === ADMIN_FLOWS.settingsSet) {
+      await deps.permissions.requireOwner(ctx.from.id);
+      const key = flow.payload ?? '';
+      if (!isEditableSettingKey(key)) {
+        await deps.adminFlows.clear(ctx.from.id);
+        return true;
+      }
+      try {
+        await deps.configService.updateSetting(key, text, ctx.from.id);
+      } catch (error) {
+        const settings = await deps.configService.getSettingsOverview();
+        const errorText = `⚠️ ${adminFacingError(error)}\n\n${renderSettingPrompt(key, settings)}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, errorText, {
+              ...replyOptions,
+              reply_markup: adminSettingKeyboard(),
+            })
+            .catch(() => undefined);
+        }
+        return true;
+      }
+      await deps.adminFlows.clear(ctx.from.id);
+      const settings = await deps.configService.getSettingsOverview();
+      const success = renderSettings(settings, `${describeSettingKey(key)} بروزرسانی شد.`);
+      if (flow.message_id) {
+        await deps.api.editMessageText(flow.chat_id, flow.message_id, success, {
+          ...replyOptions,
+          reply_markup: adminSettingsKeyboard(),
+        });
+      } else {
+        await deps.api.sendMessage(flow.chat_id, success, {
+          ...replyOptions,
+          reply_markup: adminSettingsKeyboard(),
+        });
+      }
+      return true;
+    }
+
+    if (flow.flow === ADMIN_FLOWS.databaseReset) {
+      await deps.permissions.requireOwner(ctx.from.id);
+      if (text !== 'RESET') {
+        await deps.adminFlows.clear(ctx.from.id);
+        const home = await renderHome(ctx, deps);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, home.text, {
+            ...replyOptions,
+            reply_markup: adminHomeKeyboard(home.isOwner),
+          });
+        }
+        return true;
+      }
+      try {
+        const result = await deps.reset.reset(ctx.from.id);
+        await deps.adminFlows.clear(ctx.from.id);
+        if (flow.message_id) {
+          await deps.api.editMessageText(flow.chat_id, flow.message_id, renderResetResult(result), {
+            ...replyOptions,
+            reply_markup: adminBackKeyboard(),
+          });
+        } else {
+          await deps.api.sendMessage(flow.chat_id, renderResetResult(result), {
+            ...replyOptions,
+            reply_markup: adminBackKeyboard(),
+          });
+        }
+      } catch (error) {
+        await deps.adminFlows.clear(ctx.from.id);
+        const summary = await deps.reset.getSummary();
+        const text = `⚠️ ${adminFacingError(error)}\n\n${renderResetPanel(summary)}`;
+        if (flow.message_id) {
+          await deps.api
+            .editMessageText(flow.chat_id, flow.message_id, text, {
+              ...replyOptions,
+              reply_markup: adminResetKeyboard(summary),
             })
             .catch(() => undefined);
         }

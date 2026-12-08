@@ -1,9 +1,9 @@
 {
-  "name": "super-nova",
+  "name": "infinity-war",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Super Nova 💫 — a production-grade anime card battle Telegram bot",
+  "description": "Infinity War ♾️ — a production-grade anime card battle Telegram bot",
   "engines": {
     "node": ">=22.18.0"
   },
@@ -22,7 +22,9 @@
     "db:migrate": "tsx src/scripts/migrate.ts up",
     "db:rollback": "tsx src/scripts/migrate.ts down",
     "db:status": "tsx src/scripts/migrate.ts status",
-    "db:reset": "tsx src/scripts/reset.ts"
+    "db:reset": "tsx src/scripts/reset.ts",
+    "db:reset:game": "tsx src/scripts/reset-game.ts --yes",
+    "telegram:configure": "tsx src/scripts/configure-telegram.ts"
   },
   "dependencies": {
     "dotenv": "18.0.10",

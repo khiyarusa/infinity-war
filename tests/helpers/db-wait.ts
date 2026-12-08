@@ -17,6 +17,7 @@ export async function waitForDatabase(
         password: connection.password,
         database: connection.database,
         connectTimeout: 2_000,
+        allowPublicKeyRetrieval: ['127.0.0.1', 'localhost', '::1'].includes(connection.host),
       })
       .catch((error: unknown) => {
         lastError = error;

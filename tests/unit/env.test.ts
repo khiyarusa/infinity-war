@@ -8,7 +8,7 @@ const base = {
   DB_PORT: '3306',
   DB_USER: 'root',
   DB_PASSWORD: '',
-  DB_NAME: 'super_nova_test',
+  DB_NAME: 'infinity_war_test',
 };
 
 describe('environment configuration', () => {

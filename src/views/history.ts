@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../brand.js';
 import type { BattleReport, BattleReportPlayer } from '../game/battle-report.js';
 import type { HistoryEntry, HistoryPage } from '../services/history-service.js';
 import { escapeHtml, truncate } from '../shared/html.js';
@@ -39,7 +40,7 @@ export function renderHistoryList(page: HistoryPage, viewerId: number): string {
 
   return [
     '📜 <b>MATCH HISTORY</b>',
-    `<i>Page ${page.page + 1} of ${page.totalPages} · ${page.total} matches</i>`,
+    `<i>${BRAND_NAME} · Page ${page.page + 1} of ${page.totalPages} · ${page.total} matches</i>`,
     '',
     ...(lines.length > 0 ? lines : ['<i>No completed matches yet.</i>']),
     '',
@@ -83,7 +84,7 @@ export function renderHistoryDetail(report: BattleReport, viewerId: number): str
 
   return [
     `🏁 <b>MATCH #${report.matchId} · ${outcome}</b>`,
-    `<i>Ruleset v${report.rulesetVersion} · ${dateLabel(report.finalizedAt)}</i>`,
+    `<i>${BRAND_NAME} · Ruleset v${report.rulesetVersion} · ${dateLabel(report.finalizedAt)}</i>`,
     '',
     `🔴 ${playerName(report.challenger.name)} — <b>${report.challenger.points} pts</b>`,
     ...teamLines(report.challenger, challengerLost),

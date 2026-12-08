@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { BRAND_HASHTAG, BRAND_ICON, BRAND_NAME_UPPER } from '../brand.js';
 import type { Database } from '../database/client.js';
-import type { CardRow, UploadSessionRow } from '../database/types.js';
+import type { CardRow, UploadSessionRow, UserRow } from '../database/types.js';
 import {
   ConflictError,
   ConfigurationError,
@@ -336,10 +337,16 @@ export class UploadService {
     }
     const archiveChannelId = settings.archiveChannelId;
 
+    const uploader = await this.db
+      .selectFrom('users')
+      .selectAll()
+      .where('telegram_id', '=', adminId)
+      .executeTakeFirst();
+
     let archived;
     try {
       archived = await this.api.sendPhoto(archiveChannelId, session.file_id, {
-        caption: this.archiveCaption(session),
+        caption: this.archiveCaption(session, uploader, undefined),
         parse_mode: 'HTML',
       });
     } catch (error) {
@@ -401,7 +408,7 @@ export class UploadService {
         .editMessageCaption(
           archiveChannelId,
           archived.message_id,
-          this.archiveCaption(session, card.id),
+          this.archiveCaption(session, uploader, card.id),
           { parse_mode: 'HTML' },
         )
         .catch((error: unknown) => {
@@ -486,18 +493,33 @@ export class UploadService {
     this.logger.error({ sessionId, reason }, 'upload session failed after archiving');
   }
 
-  private archiveCaption(session: UploadSessionRow, cardId?: number): string {
+  private archiveCaption(
+    session: UploadSessionRow,
+    uploader: UserRow | undefined,
+    cardId: number | undefined,
+  ): string {
     const name = this.escape(session.name ?? 'Unnamed');
     const idLine = cardId === undefined ? null : `<code>#${String(cardId).padStart(4, '0')}</code>`;
     return [
-      '💫 <b>SUPER NOVA</b> · <code>CARD ARCHIVE</code>',
+      `${BRAND_ICON} <b>${BRAND_NAME_UPPER}</b> · <code>CARD ARCHIVE</code>`,
       ...(idLine ? [idLine] : []),
       '',
       `<b>${name}</b>`,
       `⚡ POWER ${session.power ?? 0} · 🛡️ STAMINA ${session.stamina ?? 0} · 🌀 AGILITY ${session.agility ?? 0}`,
       '',
-      '#SUPERNOVA',
+      uploader ? `Uploaded by ${this.uploaderLink(uploader)}` : 'Uploaded by staff',
+      BRAND_HASHTAG,
     ].join('\n');
+  }
+
+  private uploaderLink(uploader: UserRow): string {
+    const display =
+      [uploader.first_name, uploader.last_name ?? ''].filter(Boolean).join(' ').trim() || 'Staff';
+    const safeDisplay = this.escape(display);
+    if (uploader.username) {
+      return `<a href="https://t.me/${this.escape(uploader.username)}">${safeDisplay}</a>`;
+    }
+    return `<a href="tg://user?id=${uploader.telegram_id}">${safeDisplay}</a>`;
   }
 
   private escape(value: string): string {

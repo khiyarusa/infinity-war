@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../brand.js';
 import type { LeaderboardPage } from '../services/ranking-service.js';
 import { escapeHtml, truncate } from '../shared/html.js';
 
@@ -19,7 +20,7 @@ export function renderLeaderboard(page: LeaderboardPage, viewerId: number | null
 
   return [
     '🏆 <b>COMPETITIVE RANKING</b>',
-    `<i>Page ${page.page + 1} of ${page.totalPages} · ${page.total} duelists</i>`,
+    `<i>${BRAND_NAME} · Page ${page.page + 1} of ${page.totalPages} · ${page.total} duelists</i>`,
     '',
     ...(lines.length > 0 ? lines : ['<i>No ranked players yet.</i>']),
     '',

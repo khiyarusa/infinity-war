@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '../brand.js';
 import type { BattleLineup } from '../game/battle-report.js';
 import type { BattleReport, BattleReportPlayer } from '../game/battle-report.js';
 import { BATTLE_RULESET_VERSION } from '../game/battle-ruleset.js';
@@ -35,7 +36,7 @@ export function renderBattleIntro(lineup: BattleLineup): string {
       .join(' · ');
   return [
     '⚔️ <b>BATTLE BEGINS</b>',
-    `<i>Arena #${lineup.matchId} · Ruleset v${BATTLE_RULESET_VERSION}</i>`,
+    `<i>${BRAND_NAME} · Arena #${lineup.matchId} · Ruleset v${BATTLE_RULESET_VERSION}</i>`,
     '',
     `🔴 ${name(lineup.challenger.name)}  vs  🔵 ${name(lineup.opponent.name)}`,
     '',
@@ -70,7 +71,7 @@ export function renderBattleResult(report: BattleReport): string {
 
   return [
     '🏁 <b>BATTLE RESULT</b>',
-    `<i>Arena #${report.matchId} · Ruleset v${report.rulesetVersion}</i>`,
+    `<i>${BRAND_NAME} · Arena #${report.matchId} · Ruleset v${report.rulesetVersion}</i>`,
     '',
     `🏆 ${report.winnerUserId === null ? 'Result: <b>DRAW</b>' : `Winner: <b>${escapeHtml(truncate(winnerName, 40))}</b>`}`,
     `Points: <b>${report.challenger.points} – ${report.opponent.points}</b> · Aggregate: <b>${report.challenger.score} – ${report.opponent.score}</b>`,

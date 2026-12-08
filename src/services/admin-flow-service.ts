@@ -9,6 +9,8 @@ export const ADMIN_FLOWS = {
   addAdmin: 'add_admin',
   cardEdit: 'card_edit',
   uploaderAdd: 'uploader_add',
+  settingsSet: 'settings_set',
+  databaseReset: 'database_reset',
 } as const;
 
 const FLOW_TTL_MS = 15 * 60_000;

@@ -43,7 +43,11 @@ import {
   handleAdminUploaders,
   handleAdminRemoveConfirm,
   handleAdminRemovePrompt,
+  handleAdminResetConfirmPrompt,
+  handleAdminResetPanel,
   handleAdminSearchPrompt,
+  handleAdminSettingPrompt,
+  handleAdminSettings,
   handleAdminStats,
   handleAdminUploadHelp,
 } from './admin.js';
@@ -189,6 +193,18 @@ export async function handleCallback(ctx: Context, deps: AppDependencies): Promi
         return;
       case 'admin_card_edit':
         await handleAdminCardEditPrompt(ctx, parsed.cardId, parsed.field, deps);
+        return;
+      case 'admin_settings':
+        await handleAdminSettings(ctx, deps);
+        return;
+      case 'admin_setting':
+        await handleAdminSettingPrompt(ctx, parsed.key, deps);
+        return;
+      case 'admin_reset':
+        await handleAdminResetPanel(ctx, deps);
+        return;
+      case 'admin_reset_confirm':
+        await handleAdminResetConfirmPrompt(ctx, deps);
         return;
       default: {
         const exhaustive: never = parsed;

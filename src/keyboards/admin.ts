@@ -2,6 +2,8 @@ import { CallbackData } from '../game/callbacks.js';
 import type { CardRow } from '../database/types.js';
 import type { HistoryPage } from '../services/history-service.js';
 import type { UploaderDetail, UploaderSummary } from '../services/uploader-service.js';
+import type { ResetPreview } from '../services/database-reset-service.js';
+import type { EditableSettingKey } from '../shared/settings.js';
 import type { AdminEntry } from '../services/permission-service.js';
 import type { InlineKeyboardMarkup } from '../telegram/types.js';
 
@@ -23,6 +25,10 @@ export function adminHomeKeyboard(isOwner: boolean): InlineKeyboardMarkup {
   ];
   if (isOwner) {
     rows.splice(2, 0, [{ text: '👥 مدیریت مدیران', callback_data: CallbackData.adminAdmins() }]);
+    rows.splice(4, 0, [
+      { text: '⚙️ تنظیمات', callback_data: CallbackData.adminSettings() },
+      { text: '🧹 ریست دیتابیس', callback_data: CallbackData.adminReset() },
+    ]);
   }
   return { inline_keyboard: rows };
 }
@@ -122,7 +128,7 @@ export function adminUploadersKeyboard(entries: UploaderSummary[]): InlineKeyboa
       .trim();
     rows.push([
       {
-        text: `${entry.hasUploaderRole ? '🏷' : '⛔️'} ${name || 'Duelist'} · ${entry.totalCards} 🃏`.slice(
+        text: `${entry.hasUploaderRole ? '🏷' : '⛔️'} ${name || 'بدون نام'} · ${entry.totalCards} 🃏`.slice(
           0,
           60,
         ),
@@ -270,6 +276,50 @@ export function adminStatsKeyboard(): InlineKeyboardMarkup {
       [{ text: '🔄 بروزرسانی آمار', callback_data: CallbackData.adminStats() }],
       [{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }],
     ],
+  };
+}
+
+export function adminSettingsKeyboard(): InlineKeyboardMarkup {
+  const keys: Array<{ key: EditableSettingKey; label: string }> = [
+    { key: 'upload_group', label: '📤 گروه آپلود' },
+    { key: 'archive_channel', label: '🗄 کانال آرشیو' },
+    { key: 'membership_chat', label: '🛡 چت عضویت' },
+    { key: 'membership_invite', label: '🔗 لینک دعوت' },
+    { key: 'support_username', label: '🛟 پشتیبانی' },
+  ];
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = keys.map((entry) => [
+    { text: entry.label, callback_data: CallbackData.adminSetting(entry.key) },
+  ]);
+  rows.push([{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminSettingKeyboard(): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [
+      [{ text: '✖ انصراف', callback_data: CallbackData.adminSettings() }],
+      [
+        {
+          text: '🔙 بازگشت به تنظیمات',
+          callback_data: CallbackData.adminSettings(),
+        },
+      ],
+    ],
+  };
+}
+
+export function adminResetKeyboard(summary: ResetPreview): InlineKeyboardMarkup {
+  const rows: InlineKeyboardMarkup['inline_keyboard'] = [];
+  if (summary.activeMatches === 0) {
+    rows.push([{ text: '⚠️ ادامه و تأیید', callback_data: CallbackData.adminResetConfirm() }]);
+  }
+  rows.push([{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]);
+  return { inline_keyboard: rows };
+}
+
+export function adminResetConfirmKeyboard(): InlineKeyboardMarkup {
+  return {
+    inline_keyboard: [[{ text: '🔙 بازگشت به پنل', callback_data: CallbackData.adminHome() }]],
   };
 }
 

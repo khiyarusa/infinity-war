@@ -33,7 +33,7 @@ describeDb('health endpoint', () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { status: string; service: string };
     expect(body.status).toBe('ok');
-    expect(body.service).toBe('super-nova');
+    expect(body.service).toBe('infinity-war');
   });
 
   it('rejects unknown health routes', async () => {

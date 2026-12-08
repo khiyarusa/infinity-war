@@ -1,4 +1,11 @@
-import { GAME_ICON, SHARDS_PER_MATCH, SHARD_SYMBOL, TEAM_SIZE } from '../game/constants.js';
+import { BRAND_NAME, BRAND_TAGLINE } from '../brand.js';
+import {
+  GAME_ICON,
+  GAME_NAME_UPPER,
+  SHARDS_PER_MATCH,
+  SHARD_SYMBOL,
+  TEAM_SIZE,
+} from '../game/constants.js';
 import { levelFromXp, progressBar, winRate } from '../game/progression.js';
 import type { MembershipSettings } from '../services/config-service.js';
 import type { PlayerProfile } from '../services/user-service.js';
@@ -9,8 +16,8 @@ export function renderWelcome(name: string, profile: PlayerProfile | null): stri
     ? `⭐ Level <b>${profile.profile.level}</b> · ✨ <b>${profile.profile.xp}</b> XP`
     : null;
   return [
-    `${GAME_ICON} <b>SUPER NOVA</b>`,
-    '<i>Anime Card Battles · Telegram Arena</i>',
+    `${GAME_ICON} <b>${GAME_NAME_UPPER}</b>`,
+    `<i>${BRAND_TAGLINE}</i>`,
     '',
     `Welcome, <b>${safeDisplayName(name)}</b>.`,
     'Draft five cards. Bid with ◆. Win in five deterministic rounds.',
@@ -27,7 +34,7 @@ export function renderWelcome(name: string, profile: PlayerProfile | null): stri
 export function renderHelp(): string {
   return [
     `${GAME_ICON} <b>HOW TO PLAY</b>`,
-    '<i>Super Nova · Arena Guide</i>',
+    `<i>${BRAND_NAME} · Arena Guide</i>`,
     '',
     '<b>1 · Enter</b>',
     'Use /duel or /fight in a group. Accept a challenge, or tap ⚡ QUICK MATCH.',
@@ -67,7 +74,7 @@ export function renderProfile(profile: PlayerProfile): string {
   }).format(profile.user.created_at);
   return [
     '🏆 <b>PLAYER PROFILE</b>',
-    '<i>Super Nova · Duelist Record</i>',
+    `<i>${BRAND_NAME} · Duelist Record</i>`,
     '',
     `👤 <b>${safeDisplayName(name)}</b>`,
     profile.user.username ? `🔗 @${escapeHtml(profile.user.username)}` : '<i>Private duelist</i>',
@@ -89,7 +96,7 @@ export function renderProfile(profile: PlayerProfile): string {
 export function renderMembershipRequired(settings: MembershipSettings): string {
   return [
     '🛡 <b>MEMBERS ONLY</b>',
-    '<i>Super Nova · Arena Access</i>',
+    `<i>${BRAND_NAME} · Arena Access</i>`,
     '',
     'Duels are reserved for arena members.',
     '',
@@ -102,7 +109,7 @@ export function renderMembershipRequired(settings: MembershipSettings): string {
 export function renderMembershipVerified(name: string): string {
   return [
     '✅ <b>ACCESS VERIFIED</b>',
-    '<i>Super Nova · Arena Access</i>',
+    `<i>${BRAND_NAME} · Arena Access</i>`,
     '',
     `Access confirmed for <b>${safeDisplayName(name)}</b>.`,
     '',
@@ -112,8 +119,8 @@ export function renderMembershipVerified(name: string): string {
 
 export function renderGroupStart(name: string): string {
   return [
-    `${GAME_ICON} <b>SUPER NOVA</b>`,
-    '<i>Anime Card Battles · Group Arena</i>',
+    `${GAME_ICON} <b>${GAME_NAME_UPPER}</b>`,
+    `<i>${BRAND_TAGLINE} · Group Arena</i>`,
     '',
     `<b>${safeDisplayName(name)}</b>, the arena is ready.`,
     'Use /duel or /fight to open a challenge.',
@@ -125,10 +132,10 @@ export function renderGroupStart(name: string): string {
 export function renderPrivateDuel(botUsername: string | null): string {
   const addLine = botUsername
     ? `Add me to a group with the button below, then use <code>/duel</code> or <code>/fight</code>.`
-    : 'Add Super Nova to a group, then use <code>/duel</code> or <code>/fight</code>.';
+    : `Add ${BRAND_NAME} to a group, then use <code>/duel</code> or <code>/fight</code>.`;
   return [
     '⚔️ <b>DUELS LIVE IN GROUPS</b>',
-    '<i>Super Nova · Group Arena</i>',
+    `<i>${BRAND_NAME} · Group Arena</i>`,
     '',
     'Challenges need a crowd. ' + addLine,
     '',

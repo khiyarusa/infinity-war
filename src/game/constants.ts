@@ -1,5 +1,8 @@
-export const GAME_NAME = 'Super Nova';
-export const GAME_ICON = '💫';
+import { BRAND_ICON, BRAND_NAME, BRAND_NAME_UPPER } from '../brand.js';
+
+export const GAME_NAME = BRAND_NAME;
+export const GAME_NAME_UPPER = BRAND_NAME_UPPER;
+export const GAME_ICON = BRAND_ICON;
 export const SHARD_SYMBOL = '◆';
 export const SHARDS_PER_MATCH = 50;
 export const TEAM_SIZE = 5;

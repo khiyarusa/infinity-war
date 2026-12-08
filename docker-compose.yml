@@ -7,12 +7,12 @@ services:
       - --collation-server=utf8mb4_unicode_ci
       - --default-time-zone=+00:00
     environment:
-      MYSQL_DATABASE: ${DB_NAME:-super_nova}
-      MYSQL_USER: ${DB_USER:-super_nova}
+      MYSQL_DATABASE: ${DB_NAME:-infinity_war}
+      MYSQL_USER: ${DB_USER:-infinity_war}
       MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}
     volumes:
-      - super-nova-db:/var/lib/mysql
+      - infinity-war-db:/var/lib/mysql
     healthcheck:
       test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent']
       interval: 10s
@@ -28,8 +28,8 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: ${DB_NAME:-super_nova}
-      DB_USER: ${DB_USER:-super_nova}
+      DB_NAME: ${DB_NAME:-infinity_war}
+      DB_USER: ${DB_USER:-infinity_war}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required in .env}
       HEALTH_HOST: 0.0.0.0
       HEALTH_PORT: 3000
@@ -55,4 +55,4 @@ services:
       start_period: 30s
 
 volumes:
-  super-nova-db:
+  infinity-war-db:

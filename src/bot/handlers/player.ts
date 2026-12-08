@@ -58,7 +58,7 @@ export async function handleProfile(ctx: Context, deps: AppDependencies): Promis
 
 export async function handleMenuHome(ctx: Context, deps: AppDependencies): Promise<void> {
   if (!isPrivateChat(ctx)) {
-    await answerCallback(ctx, 'Open a private chat with Super Nova first.', true);
+    await answerCallback(ctx, 'Open a private chat with Infinity War first.', true);
     return;
   }
   if (!(await ensureMembership(ctx, deps, 'edit'))) return;

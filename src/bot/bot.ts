@@ -1,4 +1,10 @@
 import { Bot } from 'grammy';
+import {
+  BOT_DESCRIPTION,
+  BOT_DISPLAY_NAME,
+  BOT_SHORT_DESCRIPTION,
+  PUBLIC_COMMANDS,
+} from '../brand.js';
 import type { AppDependencies } from '../app/dependencies.js';
 import { answerCallback, replyHtml } from './helpers.js';
 import { handleCallback } from './handlers/callbacks.js';
@@ -101,14 +107,9 @@ export function createBot(token: string, deps: AppDependencies): Bot {
   return bot;
 }
 
-export async function configureBotCommands(bot: Bot): Promise<void> {
-  await bot.api.setMyCommands([
-    { command: 'start', description: 'Enter the Super Nova arena' },
-    { command: 'duel', description: 'Create a duel challenge in this group' },
-    { command: 'fight', description: 'Create a duel challenge in this group' },
-    { command: 'profile', description: 'View your duelist profile' },
-    { command: 'rank', description: 'View the competitive leaderboard' },
-    { command: 'history', description: 'View your recent match history' },
-    { command: 'help', description: 'Read the arena guide' },
-  ]);
+export async function configureBotProfile(bot: Bot): Promise<void> {
+  await bot.api.setMyCommands(PUBLIC_COMMANDS.map((command) => ({ ...command })));
+  await bot.api.setMyName(BOT_DISPLAY_NAME);
+  await bot.api.setMyShortDescription(BOT_SHORT_DESCRIPTION);
+  await bot.api.setMyDescription(BOT_DESCRIPTION);
 }

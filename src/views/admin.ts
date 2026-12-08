@@ -1,12 +1,15 @@
 import type { CardPage, DuplicateMatch } from '../services/card-service.js';
 import type { BattleReport } from '../game/battle-report.js';
 import type { HistoryPage } from '../services/history-service.js';
-import type { UploadSettings } from '../services/config-service.js';
+import type { SettingsOverview, UploadSettings } from '../services/config-service.js';
+import type { EditableSettingKey } from '../shared/settings.js';
+import type { ResetPreview, ResetSummary } from '../services/database-reset-service.js';
 import type { AdminStats } from '../services/stats-service.js';
 import type { AdminActionLog, AdminEntry } from '../services/permission-service.js';
 import type { CardRow, UploadSessionRow } from '../database/types.js';
 import type { PurgeResult, UploaderDetail, UploaderSummary } from '../services/uploader-service.js';
 import type { RoleCode } from '../services/permission-service.js';
+import { BRAND_NAME, BRAND_NAME_UPPER } from '../brand.js';
 import { escapeHtml, truncate } from '../shared/html.js';
 
 function faDate(value: Date): string {
@@ -31,15 +34,28 @@ function archiveLink(card: CardRow): string | null {
   return `https://t.me/c/${chatId.slice(4)}/${card.archived_message_id}`;
 }
 
-export function renderAdminHome(name: string, roleTitle: string): string {
+export function renderAdminHome(
+  name: string,
+  roleTitle: string,
+  stats: AdminStats,
+  settings: SettingsOverview,
+): string {
+  const upload = settings.upload.enabled ? '✅ فعال' : '⚠️ ناقص';
+  const membership = settings.membership.enabled ? '✅ فعال' : '⛔️ غیرفعال';
   return [
-    '💫 <b>پنل مدیریت سوپر نوا</b>',
-    '<i>مرکز فرماندهی محتوا و بازیکنان</i>',
+    `♾️ <b>پنل مدیریت ${BRAND_NAME}</b>`,
+    '<i>مرکز کنترل کارت، بازیکن و مسابقه</i>',
     '',
-    `سلام <b>${escapeHtml(name)}</b> 👋`,
-    `نقش شما: <b>${escapeHtml(roleTitle)}</b>`,
+    `سلام <b>${escapeHtml(name)}</b> · نقش: <b>${escapeHtml(roleTitle)}</b>`,
     '',
-    'از دکمه‌های زیر بخش موردنظر را انتخاب کنید.',
+    '📊 <b>یک نگاه</b>',
+    `👥 بازیکن: <b>${stats.users}</b> · 🃏 کارت فعال: <b>${stats.activeCards}</b> از <b>${stats.cards}</b>`,
+    `⚔️ مسابقه: <b>${stats.matches}</b> · فعال: <b>${stats.activeMatches}</b> · در صف: <b>${stats.queuedPlayers}</b>`,
+    `🏷 آپلودر: <b>${stats.uploaders}</b> · 🛡 مدیر: <b>${stats.admins}</b>`,
+    '',
+    `📤 آپلود: ${upload} · 🛡 عضویت اجباری: ${membership}`,
+    '',
+    '<i>هر بخش را از دکمه‌های زیر باز کنید.</i>',
   ].join('\n');
 }
 
@@ -197,14 +213,13 @@ export function renderUploadFailed(message: string): string {
 
 export function renderAdminStats(stats: AdminStats): string {
   return [
-    '📊 <b>آمار سوپر نوا</b>',
+    `📊 <b>آمار ${BRAND_NAME}</b>`,
     '',
     `👥 بازیکنان: <b>${stats.users}</b> · امروز: <b>+${stats.usersToday}</b>`,
-    `🃏 کارت‌ها: <b>${stats.cards}</b> · امروز: <b>+${stats.cardsToday}</b>`,
+    `🃏 کارت‌ها: <b>${stats.cards}</b> · فعال: <b>${stats.activeCards}</b> · امروز: <b>+${stats.cardsToday}</b>`,
     `⚔️ مسابقات: <b>${stats.matches}</b> · امروز: <b>+${stats.matchesToday}</b>`,
-    `🔥 مسابقات فعال: <b>${stats.activeMatches}</b>`,
-    `⚡ بازیکنان در صف: <b>${stats.queuedPlayers}</b>`,
-    `👑 مدیران: <b>${stats.admins}</b>`,
+    `🔥 مسابقات فعال: <b>${stats.activeMatches}</b> · صف: <b>${stats.queuedPlayers}</b>`,
+    `🏷 آپلودرها: <b>${stats.uploaders}</b> · 🛡 مدیران: <b>${stats.admins}</b>`,
     '',
     `<i>به‌روزرسانی: ${faDate(new Date())}</i>`,
   ].join('\n');
@@ -395,8 +410,22 @@ function roleLabels(roles: RoleCode[]): string {
 function uploaderName(detail: UploaderSummary): string {
   return (
     [detail.user.first_name, detail.user.last_name ?? ''].filter(Boolean).join(' ').trim() ||
-    'Duelist'
+    'بدون نام'
   );
+}
+
+function userLink(user: {
+  telegram_id: number;
+  username: string | null;
+  first_name: string;
+  last_name: string | null;
+}): string {
+  const display =
+    [user.first_name, user.last_name ?? ''].filter(Boolean).join(' ').trim() || 'بدون نام';
+  if (user.username) {
+    return `<a href="https://t.me/${escapeHtml(user.username)}">${escapeHtml(display)}</a>`;
+  }
+  return `<a href="tg://user?id=${user.telegram_id}">${escapeHtml(display)}</a>`;
 }
 
 export function renderUploaders(entries: UploaderSummary[]): string {
@@ -405,7 +434,7 @@ export function renderUploaders(entries: UploaderSummary[]): string {
       ? `@${escapeHtml(entry.user.username)}`
       : 'بدون نام‌کاربری';
     return [
-      `👤 <b>${escapeHtml(uploaderName(entry))}</b> · ${username}`,
+      `👤 ${userLink(entry.user)} · ${username}`,
       `🆔 <code>${entry.user.telegram_id}</code> · ${roleLabels(entry.roles)}`,
       `🃏 ${entry.totalCards} کارت · ✅ ${entry.activeCards} فعال`,
     ].join('\n');
@@ -423,7 +452,7 @@ export function renderUploaders(entries: UploaderSummary[]): string {
 export function renderUploaderDetail(detail: UploaderDetail): string {
   const username = detail.user.username ? `@${escapeHtml(detail.user.username)}` : '—';
   return [
-    `👤 <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `👤 ${userLink(detail.user)}`,
     `🔗 ${username} · 🆔 <code>${detail.user.telegram_id}</code>`,
     `نقش‌ها: ${roleLabels(detail.roles)}`,
     '',
@@ -454,7 +483,7 @@ export function renderUploaderAddConfirm(detail: UploaderDetail): string {
   return [
     '👤 <b>تأیید افزودن آپلودر</b>',
     '',
-    `نام: <b>${escapeHtml(uploaderName(detail))}</b>`,
+    `نام: ${userLink(detail.user)}`,
     `نام‌کاربری: ${detail.user.username ? `@${escapeHtml(detail.user.username)}` : '—'}`,
     `شناسه: <code>${detail.user.telegram_id}</code>`,
     `نقش فعلی: ${roleLabels(detail.roles)}`,
@@ -520,6 +549,115 @@ export function renderUploaderCardsPage(page: CardPage, detail: UploaderDetail):
   ].join('\n');
 }
 
+const SETTING_LABELS: Record<EditableSettingKey, string> = {
+  upload_group: 'گروه آپلود',
+  archive_channel: 'کانال آرشیو',
+  membership_chat: 'چت عضویت اجباری',
+  membership_invite: 'لینک دعوت عضویت',
+  support_username: 'نام‌کاربری پشتیبانی',
+};
+
+function settingValue(key: EditableSettingKey, settings: SettingsOverview): string {
+  switch (key) {
+    case 'upload_group':
+      return settings.upload.groupId === null ? '—' : String(settings.upload.groupId);
+    case 'archive_channel':
+      return settings.upload.archiveChannelId === null
+        ? '—'
+        : String(settings.upload.archiveChannelId);
+    case 'membership_chat':
+      return settings.membership.chatId === null ? '—' : String(settings.membership.chatId);
+    case 'membership_invite':
+      return settings.membership.inviteUrl ?? '—';
+    case 'support_username':
+      return settings.supportUsername ? `@${settings.supportUsername}` : '—';
+  }
+}
+
+export function renderSettings(settings: SettingsOverview, notice?: string): string {
+  return [
+    '⚙️ <b>تنظیمات ربات</b>',
+    '<i>مقادیر پویا در دیتابیس ذخیره می‌شوند و بر .env اولویت دارند.</i>',
+    '',
+    `📤 گروه آپلود: <code>${escapeHtml(settingValue('upload_group', settings))}</code> · ${settings.upload.enabled ? '✅' : '⚠️'}`,
+    `🗄 کانال آرشیو: <code>${escapeHtml(settingValue('archive_channel', settings))}</code>`,
+    '',
+    `🛡 چت عضویت: <code>${escapeHtml(settingValue('membership_chat', settings))}</code> · ${settings.membership.enabled ? '✅' : '⛔️'}`,
+    `🔗 لینک دعوت: ${settings.membership.inviteUrl ? escapeHtml(settings.membership.inviteUrl) : '—'}`,
+    `🛟 پشتیبانی: ${settings.supportUsername ? `@${escapeHtml(settings.supportUsername)}` : '—'}`,
+    '',
+    ...(notice ? [`✅ ${escapeHtml(notice)}`, ''] : []),
+    '<i>برای ویرایش هر مقدار، دکمه مربوطه را بزنید.</i>',
+  ].join('\n');
+}
+
+export function renderSettingPrompt(key: EditableSettingKey, settings: SettingsOverview): string {
+  const formats: Record<EditableSettingKey, string> = {
+    upload_group: 'شناسه عددی منفی گروه، مثال: <code>-1001234567890</code>',
+    archive_channel: 'شناسه عددی منفی کانال، مثال: <code>-1001234567890</code>',
+    membership_chat: 'شناسه عددی منفی گروه یا کانال، مثال: <code>-1001234567890</code>',
+    membership_invite: 'لینک دعوت با http یا https',
+    support_username: 'نام‌کاربری بدون فاصله، مثال: <code>@support</code>',
+  };
+  return [
+    `⚙️ <b>ویرایش ${SETTING_LABELS[key]}</b>`,
+    '',
+    `مقدار فعلی: <code>${escapeHtml(settingValue(key, settings))}</code>`,
+    `قالب: ${formats[key]}`,
+    '',
+    'مقدار جدید را ارسال کنید.',
+    '<i>برای انصراف از دکمه زیر استفاده کنید.</i>',
+  ].join('\n');
+}
+
+export function renderResetPanel(summary: ResetPreview): string {
+  return [
+    `🧹 <b>ریست دیتابیس ${BRAND_NAME}</b>`,
+    '',
+    'این عملیات تمام داده‌های بازی را پاک می‌کند:',
+    '👥 بازیکنان · 🃏 کارت‌ها · ⚔️ مسابقات · 📜 تاریخچه · 📤 آپلودهای نیمه‌کاره',
+    '',
+    '✅ <b>حفظ می‌شود</b>',
+    'مدیران، نقش‌ها و مجوزها، تنظیمات ربات، گروه‌ها و کانال‌های ثبت‌شده.',
+    '',
+    '📊 <b>وضعیت فعلی</b>',
+    `👥 بازیکنان: <b>${summary.users}</b> · 🃏 کارت‌ها: <b>${summary.cards}</b>`,
+    `⚔️ مسابقات: <b>${summary.matches}</b> · فعال: <b>${summary.activeMatches}</b>`,
+    `📤 آپلودهای نیمه‌کاره: <b>${summary.uploadSessions}</b>`,
+    '',
+    summary.activeMatches > 0
+      ? '⛔️ ابتدا مسابقات فعال را تمام یا لغو کنید.'
+      : '⚠️ این عملیات <b>غیرقابل بازگشت</b> است.',
+  ].join('\n');
+}
+
+export function renderResetConfirm(summary: ResetPreview): string {
+  return [
+    '⚠️ <b>تأیید نهایی ریست</b>',
+    '',
+    'برای تأیید، کلمه <code>RESET</code> را دقیقاً با حروف انگلیسی ارسال کنید.',
+    '',
+    `این ریست <b>${summary.users}</b> بازیکن، <b>${summary.cards}</b> کارت و <b>${summary.matches}</b> مسابقه را پاک می‌کند.`,
+    '',
+    '<i>هر مقدار دیگری عملیات را لغو می‌کند.</i>',
+  ].join('\n');
+}
+
+export function renderResetResult(summary: ResetSummary): string {
+  return [
+    '✅ <b>ریست دیتابیس کامل شد</b>',
+    '',
+    `👥 بازیکنان حذف‌شده: <b>${summary.usersDeleted}</b>`,
+    `🃏 کارت‌های حذف‌شده: <b>${summary.cardsDeleted}</b>`,
+    `⚔️ مسابقات حذف‌شده: <b>${summary.matchesDeleted}</b>`,
+    `📤 آپلودهای حذف‌شده: <b>${summary.uploadSessionsDeleted}</b>`,
+    `🖼 پیام‌های آرشیو پاک‌شده: <b>${summary.archiveMessages}</b>`,
+    `🛡 مدیران حفظ‌شده: <b>${summary.adminsPreserved}</b>`,
+    '',
+    `<i>${BRAND_NAME_UPPER} آماده یک شروع تازه است.</i>`,
+  ].join('\n');
+}
+
 const ACTION_LABELS: Record<string, string> = {
   'card.upload.confirm': 'ثبت کارت جدید',
   'card.upload.cancel': 'لغو آپلود کارت',
@@ -528,6 +666,11 @@ const ACTION_LABELS: Record<string, string> = {
   'uploader.add': 'افزودن آپلودر',
   'uploader.remove': 'حذف آپلودر',
   'uploader.cards.purge': 'پاک‌سازی کارت‌های آپلودر',
+  'settings.update': 'تغییر تنظیمات',
+  'database.reset': 'ریست دیتابیس',
+  'card.activate': 'فعال‌سازی کارت',
+  'card.deactivate': 'غیرفعال‌سازی کارت',
+  'card.update': 'ویرایش کارت',
 };
 
 export function renderAdminLogs(entries: AdminActionLog[]): string {

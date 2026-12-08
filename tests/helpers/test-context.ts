@@ -8,6 +8,7 @@ import { AdminFlowService } from '../../src/services/admin-flow-service.js';
 import { BattleService } from '../../src/services/battle-service.js';
 import { CardService } from '../../src/services/card-service.js';
 import { ConfigService } from '../../src/services/config-service.js';
+import { DatabaseResetService } from '../../src/services/database-reset-service.js';
 import { DraftService } from '../../src/services/draft-service.js';
 import { HistoryService } from '../../src/services/history-service.js';
 import { MatchService } from '../../src/services/match-service.js';
@@ -101,7 +102,7 @@ function testConfig(databaseUrl: string): AppConfig {
   const connection = connectionFromUrl(databaseUrl, 5);
   return loadConfig({
     NODE_ENV: 'test',
-    BOT_TOKEN: '123456789:TEST-TOKEN-super-nova',
+    BOT_TOKEN: '123456789:TEST-TOKEN-infinity-war',
     DB_HOST: connection.host,
     DB_PORT: String(connection.port),
     DB_USER: connection.user,
@@ -136,6 +137,7 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
   const users = new UserService(db);
   const permissions = new PermissionService(db, config, logger);
   const configService = new ConfigService(db, config, logger);
+  const reset = new DatabaseResetService(db, permissions, config, api, logger);
   const membership = new MembershipService(api, configService, config, logger);
   const cards = new CardService(db);
   const uploads = new UploadService(db, cards, permissions, configService, api, logger);
@@ -159,6 +161,7 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
     users,
     permissions,
     configService,
+    reset,
     membership,
     cards,
     uploads,

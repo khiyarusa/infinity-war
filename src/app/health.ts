@@ -36,7 +36,7 @@ export function startHealthServer(
       response.end(
         JSON.stringify({
           status: 'ok',
-          service: 'super-nova',
+          service: 'infinity-war',
           uptimeSeconds: Math.floor(process.uptime()),
           timestamp: new Date().toISOString(),
         }),

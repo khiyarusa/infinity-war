@@ -1,8 +1,8 @@
-# Super Nova 💫
+# Infinity War ♾️
 
-A production-grade anime card battle Telegram bot. Built with **TypeScript**, **Node.js 22**, **grammY**, **MySQL 8**, and **Kysely**, with a deterministic battle model planned for Phase 3.
+A production-grade anime card battle Telegram bot. Built with **TypeScript**, **Node.js 22**, **grammY**, **MySQL 8**, and **Kysely**, with a deterministic five-round battle model.
 
-> **Phase 3** completes the game: a deterministic five-round battle engine, atomic finalization, permanent XP/levels/statistics, Elo-style competitive rating, paginated leaderboard, permanent match history, admin card editing, and player commands `/rank` and `/history`.
+> **Infinity War** is feature-complete: a deterministic five-round battle engine, atomic finalization, permanent XP/levels/statistics, Elo-style competitive rating, paginated leaderboard, permanent match history, admin card editing, uploader management, a dynamic settings panel, an owner-only database reset, and player commands `/rank` and `/history`.
 
 ---
 
@@ -74,20 +74,22 @@ The bot uses **long polling** by default, so no public HTTPS endpoint is require
 
 ### Useful scripts
 
-| Command                    | Purpose                                                                    |
-| -------------------------- | -------------------------------------------------------------------------- |
-| `npm run dev`              | Watch mode with `tsx`                                                      |
-| `npm run build`            | Compile to `dist/`                                                         |
-| `npm start`                | Run compiled output                                                        |
-| `npm run db:migrate`       | Apply migrations                                                           |
-| `npm run db:rollback`      | Roll back the latest migration                                             |
-| `npm run db:status`        | Show migration status                                                      |
-| `npm run db:reset`         | Drop all tables (non-production only; `*_test`/`*_dev` or `--force`)       |
-| `npm run typecheck`        | Strict TypeScript check                                                    |
-| `npm run lint`             | ESLint                                                                     |
-| `npm run test`             | Unit + integration tests (integration skipped without `TEST_DATABASE_URL`) |
-| `npm run test:unit`        | Unit tests                                                                 |
-| `npm run test:integration` | MySQL integration tests                                                    |
+| Command                      | Purpose                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`                | Watch mode with `tsx`                                                      |
+| `npm run build`              | Compile to `dist/`                                                         |
+| `npm start`                  | Run compiled output                                                        |
+| `npm run db:migrate`         | Apply migrations                                                           |
+| `npm run db:rollback`        | Roll back the latest migration                                             |
+| `npm run db:status`          | Show migration status                                                      |
+| `npm run db:reset`           | Drop all tables (non-production only; `*_test`/`*_dev` or `--force`)       |
+| `npm run db:reset:game`      | Wipe game data from a live database (`--yes`; preserves admins/config)     |
+| `npm run telegram:configure` | Apply bot name, bio, commands, and archive/upload chat copy                |
+| `npm run typecheck`          | Strict TypeScript check                                                    |
+| `npm run lint`               | ESLint                                                                     |
+| `npm run test`               | Unit + integration tests (integration skipped without `TEST_DATABASE_URL`) |
+| `npm run test:unit`          | Unit tests                                                                 |
+| `npm run test:integration`   | MySQL integration tests                                                    |
 
 ---
 
@@ -150,6 +152,10 @@ Quick match pairing is group-scoped, uses a persisted queue, and recovers safely
 - Administrative action log
 - Completed-match history inspection
 - Owner-only administrator management with confirmation screens
+- Dynamic settings panel for the upload group, archive channel, membership chat/invite,
+  and support username, stored in `bot_config`
+- Owner-only, typed-confirmation database reset with a preflight summary, active-match
+  guard, transaction safety, archive-message cleanup, and an audit entry
 
 The **Uploader** role grants only `cards.upload`; uploaders cannot open `/admin`.
 Owners and Admins receive `uploaders.manage`. Used/historical cards are never hard-deleted
@@ -270,7 +276,7 @@ The suite uses Vitest and a real MySQL database for integration tests. Telegram 
 npm run test:unit
 
 # all tests against a disposable database
-TEST_DATABASE_URL='mysql://root:password@127.0.0.1:3306/super_nova_test' npm test
+TEST_DATABASE_URL='mysql://root:password@127.0.0.1:3306/infinity_war_test' npm test
 ```
 
 Coverage highlights:
@@ -301,9 +307,12 @@ Coverage highlights:
 - uploader role add/remove, numeric-ID + username resolution, card counts, safe purge,
   historical-card retention, and silent `/ucard` rejection for ordinary players
 - admin, match-history, rank, and history page-zero callbacks
-- migrations up (all three phases) → rollback 3 → rollback 2 → rollback 1 → up again
+- database reset: admin preservation, player/card/match deletion, counter reset,
+  archive-message cleanup, active-match guard, and owner-only enforcement
+- dynamic settings validation and persistence
+- migrations up (001 → 005) → rollback 005 → up again
 
-The current automated suite contains **167 tests across 18 files**. The migration test creates
+The current automated suite contains **175 tests across 19 files**. The migration test creates
 and drops its own temporary database and never touches production data.
 
 > Real Telegram API integration was **not** executed because no live bot credentials were provided. All Telegram interactions in tests are mocked at the `TelegramApi` boundary.
@@ -314,7 +323,7 @@ and drops its own temporary database and never touches production data.
 
 The application has also been deployed on the `app-01` server as a systemd service:
 
-- `super-nova.service` runs `/usr/bin/node dist/index.js`
+- The existing `super-nova.service` runs `/usr/bin/node dist/index.js` (service name kept for zero-downtime deployment)
 - environment is loaded from a mode-`600` `.env`
 - MySQL 8 is local-only on `127.0.0.1`
 - health endpoint: `http://127.0.0.1:3000/healthz`
@@ -339,7 +348,7 @@ The image:
 - applies migrations before starting via `docker-entrypoint.sh`
 - exposes a `GET /healthz` health endpoint
 - uses `restart: unless-stopped`
-- persists MySQL data in the `super-nova-db` volume
+- persists MySQL data in the `infinity-war-db` volume
 - handles `SIGTERM` for graceful shutdown
 
 The health port is bound to `127.0.0.1` on the host by default.

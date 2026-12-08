@@ -3,6 +3,7 @@ import {
   AUCTION_MAX_SECONDS,
   DRAFT_TOTAL_CARDS,
   GAME_ICON,
+  GAME_NAME_UPPER,
   SHARD_SYMBOL,
 } from '../game/constants.js';
 import { escapeHtml, truncate } from '../shared/html.js';
@@ -43,7 +44,7 @@ export function renderDraftCaption(view: DraftView): string {
         : '🔥 Both duelists claimed — auction starting...';
 
   return [
-    `${GAME_ICON} <b>SUPER NOVA — CARD DRAFT</b>`,
+    `${GAME_ICON} <b>${GAME_NAME_UPPER} — CARD DRAFT</b>`,
     `<i>Arena #${view.matchId} · Card ${card.position + 1} of ${DRAFT_TOTAL_CARDS}</i>`,
     '',
     `🃏 <b>${escapeHtml(card.name)}</b>`,

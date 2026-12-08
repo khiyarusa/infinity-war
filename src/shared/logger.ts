@@ -24,7 +24,7 @@ export type Logger = pino.Logger;
 export function createLogger(level: string): Logger {
   return pino({
     level,
-    base: { service: 'super-nova' },
+    base: { service: 'infinity-war' },
     redact: {
       paths: REDACTED_PATHS,
       censor: '[REDACTED]',

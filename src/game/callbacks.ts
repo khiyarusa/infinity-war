@@ -1,4 +1,5 @@
 import { isNumericId } from '../shared/validation.js';
+import { isEditableSettingKey, type EditableSettingKey } from '../shared/settings.js';
 
 export type ParsedCallback =
   | { type: 'duel_accept'; matchId: number }
@@ -37,6 +38,10 @@ export type ParsedCallback =
   | { type: 'admin_uploader_cards'; userId: number; page: number }
   | { type: 'admin_uploader_purge'; userId: number }
   | { type: 'admin_uploader_purge_confirm'; userId: number }
+  | { type: 'admin_settings' }
+  | { type: 'admin_setting'; key: EditableSettingKey }
+  | { type: 'admin_reset' }
+  | { type: 'admin_reset_confirm' }
   | { type: 'admin_card_toggle'; cardId: number }
   | {
       type: 'admin_card_edit';
@@ -89,6 +94,10 @@ export const CallbackData = {
     `admin:uploader:cards:${userId}:${page}`,
   adminUploaderPurge: (userId: number): string => `admin:uploader:purge:${userId}`,
   adminUploaderPurgeConfirm: (userId: number): string => `admin:uploader:purgeok:${userId}`,
+  adminSettings: (): string => 'admin:settings',
+  adminSetting: (key: EditableSettingKey): string => `admin:setting:${key}`,
+  adminReset: (): string => 'admin:reset',
+  adminResetConfirm: (): string => 'admin:reset:confirm',
   adminCardToggle: (cardId: number): string => `admin:card:toggle:${cardId}`,
   adminCardEdit: (cardId: number, field: 'name' | 'power' | 'stamina' | 'agility'): string =>
     `admin:card:edit:${field}:${cardId}`,
@@ -231,6 +240,18 @@ export function parseCallback(data: string): ParsedCallback | null {
       if (resultId === null) return null;
       return { type: 'admin_match', resultId };
     }
+    case 'settings':
+      if (parts.length === 2) return { type: 'admin_settings' };
+      return null;
+    case 'setting': {
+      const key = parts[2];
+      if (key === undefined || parts.length !== 3 || !isEditableSettingKey(key)) return null;
+      return { type: 'admin_setting', key };
+    }
+    case 'reset':
+      if (parts.length === 2) return { type: 'admin_reset' };
+      if (parts[2] === 'confirm' && parts.length === 3) return { type: 'admin_reset_confirm' };
+      return null;
     case 'uploaders':
       if (parts.length === 2) return { type: 'admin_uploaders' };
       return null;

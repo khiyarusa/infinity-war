@@ -97,7 +97,15 @@ describeDb('card upload, duplicate detection, and card IDs (MySQL integration)',
     const archived = ctx.api.photos.at(-1);
     expect(archived?.chatId).toBe(ARCHIVE);
     expect(archived?.text).toContain('Naruto Uzumaki');
+    expect(archived?.text).toContain('INFINITY WAR');
     expect(archived?.fileUniqueId).toBe('unique:source-file-1');
+
+    const archiveEdit = ctx.api.edits.at(-1);
+    expect(archiveEdit?.caption).toBe(true);
+    expect(archiveEdit?.text).toContain('#0001');
+    expect(archiveEdit?.text).toContain('Uploaded by');
+    expect(archiveEdit?.text).toMatch(/https:\/\/t\.me\/user_900000001|tg:\/\/user\?id=900000001/);
+    expect(archiveEdit?.text).not.toContain('administrator 900000001');
 
     const action = await ctx.db
       .selectFrom('admin_actions')

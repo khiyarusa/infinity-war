@@ -66,7 +66,7 @@ const envSchema = z.object({
   DB_NAME: z
     .string()
     .regex(/^[a-zA-Z0-9_]+$/)
-    .default('super_nova'),
+    .default('infinity_war'),
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(50).default(10),
 
   OWNER_TELEGRAM_ID: optionalTelegramId,

@@ -34,7 +34,7 @@ export function chatFromContext(ctx: Context): ChatContext | null {
   if (!ctx.chat) return null;
   return {
     id: ctx.chat.id,
-    title: (ctx.chat as { title?: string }).title ?? 'Super Nova Group',
+    title: (ctx.chat as { title?: string }).title ?? 'Infinity War Group',
     type: ctx.chat.type,
   };
 }

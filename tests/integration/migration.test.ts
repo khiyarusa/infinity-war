@@ -13,7 +13,7 @@ const describeDb = hasTestDatabase() ? describe : describe.skip;
 
 describeDb('database migrations', () => {
   const databaseUrl = process.env.TEST_DATABASE_URL as string;
-  const databaseName = `super_nova_migration_${Date.now()}`;
+  const databaseName = `infinity_war_migration_${Date.now()}`;
   let adminDb: Database;
   let tempDb: Database;
 
