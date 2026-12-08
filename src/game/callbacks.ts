@@ -22,7 +22,9 @@ export type ParsedCallback =
   | { type: 'admin_search' }
   | { type: 'upload_confirm'; sessionId: string }
   | { type: 'upload_confirm_duplicate'; sessionId: string }
-  | { type: 'upload_cancel'; sessionId: string };
+  | { type: 'upload_cancel'; sessionId: string }
+  | { type: 'draft_claim'; matchId: number; position: number }
+  | { type: 'auction_bid'; matchId: number; auctionId: number; increment: number };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -49,11 +51,26 @@ export const CallbackData = {
   uploadConfirm: (sessionId: string): string => `upload:confirm:${sessionId}`,
   uploadConfirmDuplicate: (sessionId: string): string => `upload:confirmdup:${sessionId}`,
   uploadCancel: (sessionId: string): string => `upload:cancel:${sessionId}`,
+  draftClaim: (matchId: number, position: number): string => `draft:claim:${matchId}:${position}`,
+  auctionBid: (matchId: number, auctionId: number, increment: number): string =>
+    `auction:bid:${matchId}:${auctionId}:${increment}`,
 };
 
 function id(value: string | undefined): number | null {
   if (!isNumericId(value)) return null;
   return Number(value);
+}
+
+function draftPosition(value: string | undefined): number | null {
+  if (value === undefined || !/^\d$/.test(value)) return null;
+  const position = Number(value);
+  return position >= 0 && position <= 9 ? position : null;
+}
+
+function bidIncrement(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const increment = Number(value);
+  return increment === 1 || increment === 5 || increment === 10 ? increment : null;
 }
 
 export function parseCallback(data: string): ParsedCallback | null {
@@ -92,6 +109,23 @@ export function parseCallback(data: string): ParsedCallback | null {
     if (parts[1] === 'confirmdup') return { type: 'upload_confirm_duplicate', sessionId };
     if (parts[1] === 'cancel') return { type: 'upload_cancel', sessionId };
     return null;
+  }
+
+  if (head === 'draft') {
+    if (parts[1] !== 'claim') return null;
+    const matchId = id(parts[2]);
+    const position = draftPosition(parts[3]);
+    if (matchId === null || position === null || parts.length !== 4) return null;
+    return { type: 'draft_claim', matchId, position };
+  }
+
+  if (head === 'auction') {
+    if (parts[1] !== 'bid' || parts.length !== 5) return null;
+    const matchId = id(parts[2]);
+    const auctionId = id(parts[3]);
+    const increment = bidIncrement(parts[4]);
+    if (matchId === null || auctionId === null || increment === null) return null;
+    return { type: 'auction_bid', matchId, auctionId, increment };
   }
 
   if (head !== 'admin') return null;

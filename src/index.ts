@@ -28,6 +28,7 @@ async function run(): Promise<void> {
   const intervals: NodeJS.Timeout[] = [];
   let health: { close(): Promise<void> } = { close: async () => undefined };
   let matchmakingBusy = false;
+  let draftBusy = false;
   let maintenanceBusy = false;
 
   async function shutdown(signal: string, exitCode = 0): Promise<void> {
@@ -95,12 +96,24 @@ async function run(): Promise<void> {
 
     intervals.push(
       setInterval(() => {
+        if (draftBusy || shuttingDown) return;
+        draftBusy = true;
+        void deps.draft
+          .tick()
+          .catch((error: unknown) => logger.error({ err: error }, 'draft scheduler failed'))
+          .finally(() => {
+            draftBusy = false;
+          });
+      }, config.DRAFT_TICK_INTERVAL_MS),
+    );
+
+    intervals.push(
+      setInterval(() => {
         if (maintenanceBusy || shuttingDown) return;
         maintenanceBusy = true;
         void (async () => {
           try {
             await deps.matches.expireLobbies(50);
-            await deps.matches.recoverMissingMatchMessages(20);
             await deps.uploads.cancelStaleSessions(60);
             await deps.updates.cleanup(config.UPDATE_DEDUPE_RETENTION_DAYS);
             deps.rateLimiter.sweep();
@@ -126,6 +139,7 @@ async function run(): Promise<void> {
   await deps.configService.logConfigurationStatus();
 
   health = startHealthServer(config.HEALTH_HOST, config.HEALTH_PORT, db, logger);
+  await deps.draft.reconcileOnStartup();
   startIntervals();
 
   await configureBotCommands(bot).catch((error: unknown) => {

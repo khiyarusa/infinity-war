@@ -10,18 +10,22 @@ import type {
   TelegramApi,
 } from './types.js';
 
-function ignorableTelegramDescription(description: string): boolean {
-  return /message is not modified|message to edit not found|message can't be edited|MESSAGE_ID_INVALID|query is too old|query ID is invalid/i.test(
-    description,
-  );
-}
-
-function descriptionOf(error: unknown): string {
+export function telegramErrorDescription(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'description' in error) {
     const description = (error as { description?: unknown }).description;
     if (typeof description === 'string') return description;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+function isNotModifiedDescription(description: string): boolean {
+  return /message is not modified/i.test(description);
+}
+
+function ignorableTelegramDescription(description: string): boolean {
+  return /message is not modified|message to edit not found|message can't be edited|MESSAGE_ID_INVALID|query is too old|query ID is invalid/i.test(
+    description,
+  );
 }
 
 function keyboard(markup: MessageOptions['reply_markup'] | CaptionOptions['reply_markup']) {
@@ -102,7 +106,7 @@ export class GrammyTelegramApi implements TelegramApi {
       });
       return true;
     } catch (error) {
-      if (ignorableTelegramDescription(descriptionOf(error))) return false;
+      if (isNotModifiedDescription(telegramErrorDescription(error))) return false;
       throw error;
     }
   }
@@ -121,7 +125,7 @@ export class GrammyTelegramApi implements TelegramApi {
       });
       return true;
     } catch (error) {
-      if (ignorableTelegramDescription(descriptionOf(error))) return false;
+      if (isNotModifiedDescription(telegramErrorDescription(error))) return false;
       throw error;
     }
   }
@@ -148,7 +152,7 @@ export class GrammyTelegramApi implements TelegramApi {
       );
       return true;
     } catch (error) {
-      if (ignorableTelegramDescription(descriptionOf(error))) return false;
+      if (isNotModifiedDescription(telegramErrorDescription(error))) return false;
       throw error;
     }
   }
@@ -182,7 +186,7 @@ export class GrammyTelegramApi implements TelegramApi {
       await this.api.deleteMessage(chatId, messageId);
       return true;
     } catch (error) {
-      if (ignorableTelegramDescription(descriptionOf(error))) return false;
+      if (ignorableTelegramDescription(telegramErrorDescription(error))) return false;
       throw error;
     }
   }

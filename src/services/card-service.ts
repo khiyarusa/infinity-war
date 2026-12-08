@@ -1,6 +1,7 @@
+import { randomInt } from 'node:crypto';
 import type { Database } from '../database/client.js';
 import type { CardRow } from '../database/types.js';
-import { NotFoundError, ValidationError } from '../shared/errors.js';
+import { ConflictError, NotFoundError, ValidationError } from '../shared/errors.js';
 import { assertStatValue, normalizeCardName } from '../shared/validation.js';
 
 export interface DuplicateMatch {
@@ -37,6 +38,67 @@ export class CardService {
       .where('name', '=', 'card_id')
       .executeTakeFirst();
     return row?.next_value ?? 1;
+  }
+
+  async countActive(executor: Database = this.db): Promise<number> {
+    const row = await executor
+      .selectFrom('cards')
+      .select((eb) => eb.fn.countAll<number>().as('count'))
+      .where('is_active', '=', 1)
+      .executeTakeFirst();
+    return Number(row?.count ?? 0);
+  }
+
+  /**
+   * Samples active cards without ORDER BY RAND(). The database is asked for
+   * ten random offsets, then each offset is read by primary-key order. This is
+   * efficient for a growing catalogue and uses cryptographic randomness.
+   */
+  async sampleActiveCards(count: number, executor: Database = this.db): Promise<CardRow[]> {
+    const total = await this.countActive(executor);
+    if (total < count) {
+      throw new ConflictError(
+        `At least ${count} active cards are required`,
+        'کارت فعال کافی برای شروع مسابقه وجود ندارد.',
+        'NOT_ENOUGH_CARDS',
+      );
+    }
+
+    const offsets = new Set<number>();
+    while (offsets.size < count) {
+      offsets.add(randomInt(0, total));
+    }
+
+    const cards: CardRow[] = [];
+    for (const offset of offsets) {
+      const card = await executor
+        .selectFrom('cards')
+        .selectAll()
+        .where('is_active', '=', 1)
+        .orderBy('id', 'asc')
+        .offset(offset)
+        .limit(1)
+        .executeTakeFirst();
+      if (card) cards.push(card);
+    }
+    if (cards.length < count) {
+      throw new ConflictError(
+        'Active card pool changed while building the deck',
+        'کارت فعال کافی برای شروع مسابقه وجود ندارد.',
+        'NOT_ENOUGH_CARDS',
+      );
+    }
+
+    for (let index = cards.length - 1; index > 0; index -= 1) {
+      const swap = randomInt(0, index + 1);
+      const current = cards[index];
+      const other = cards[swap];
+      if (current && other) {
+        cards[index] = other;
+        cards[swap] = current;
+      }
+    }
+    return cards;
   }
 
   async getById(cardId: number): Promise<CardRow | null> {

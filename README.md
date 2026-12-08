@@ -2,7 +2,7 @@
 
 A production-grade anime card battle Telegram bot. Built with **TypeScript**, **Node.js 22**, **grammY**, **MySQL 8**, and **Kysely**, with a deterministic battle model planned for Phase 3.
 
-> **Phase 1** delivers the foundation: database and migrations, player accounts, mandatory membership, Persian admin panel, card upload and archive workflow, duel lobbies, quick matchmaking, automated tests, and deployment scaffolding.
+> **Phase 2** builds the complete competitive card draft and live auction on top of the Phase 1 foundation. Both teams now draft ten persisted card snapshots, claim/auction them with match-scoped shards, and finish at `READY_FOR_BATTLE` without implementing combat.
 
 ---
 
@@ -12,7 +12,8 @@ A production-grade anime card battle Telegram bot. Built with **TypeScript**, **
 - **No in-memory game state.** Matches, reservations, queues, upload wizards, admin flows, and update deduplication all live in MySQL.
 - **Concurrency first.** Player reservations use a primary-key lock row; match acceptance locks the match row; card IDs come from a transactional counter. Simultaneous accepts produce exactly one winner.
 - **Telegram data is never trusted for authorization.** Callback data carries only resource IDs. The acting Telegram user is resolved from the update and re-checked against roles, reservations, and match participation on the server.
-- **Cards are catalog-only.** Phase 1 stores the card catalogue and archive references. Match-scoped budgets, ownership, and auctions are schema-ready but intentionally not implemented.
+- **Cards are catalog-only.** Players never own cards permanently. Matches use snapshotted deck rows and match-scoped assignment rows; unused shards and assignments never become a wallet or collection.
+- **Random draft, deterministic battle.** Deck selection uses Node's cryptographically secure `randomInt`; combat is deliberately absent from Phase 2.
 - **Player UI is English; admin UI is Persian.** No reply keyboards are used anywhere.
 
 ---
@@ -31,12 +32,12 @@ src/
     migrator.ts      Kysely migrator wrapper
     types.ts         strongly typed table map
   game/              match states, callback codec, notifier contract
-  keyboards/         inline keyboards (English player / Persian admin)
+  keyboards/         inline keyboards (English player / Persian admin / draft)
   services/          account, permissions, membership, cards, uploads,
-                     matches, matchmaking, stats, update dedupe, admin flows
+                     matches, matchmaking, draft/auction, stats, update dedupe
   shared/            errors, logger, validation, HTML escaping, time
   telegram/          small Telegram API boundary (mockable)
-  views/             message renderers + production notifier
+  views/             message renderers, draft/auction panels, production notifier
   index.ts           startup, intervals, graceful shutdown
 tests/
   unit/              pure logic tests
@@ -106,6 +107,8 @@ All configuration is validated at startup. See `.env.example` for every variable
 | `SUPPORT_USERNAME`         | no             | Without `@`                                     |
 | `HEALTH_PORT`              | no             | `0` disables the health endpoint                |
 | `AUTO_MIGRATE`             | no             | Docker entrypoint migrates separately           |
+| `DRAFT_TICK_INTERVAL_MS`   | no             | Scheduler cadence; default 1000 ms              |
+| `DRAFT_UI_THROTTLE_MS`     | no             | Countdown caption refresh; default 3000 ms      |
 
 If mandatory membership is not configured, the requirement is disabled and a warning is logged. If upload locations are missing, uploads are disabled with a clear Persian message.
 
@@ -126,7 +129,7 @@ Lobby buttons:
 - `⚡ QUICK MATCH` — enter the group-scoped matchmaking queue
 - `✖ CANCEL CHALLENGE` — challenger-only cancellation
 
-Quick match pairing is group-scoped, uses a persisted queue, and recovers safely after a restart. Queue messages are edited to “opponent found”; the match itself gets one new message.
+Quick match pairing is group-scoped, uses a persisted queue, and recovers safely after a restart. Queue messages are edited to “opponent found”; the match itself gets one persisted media panel.
 
 ### Admin (Persian only)
 
@@ -136,6 +139,36 @@ Quick match pairing is group-scoped, uses a persisted queue, and recovers safely
 - Bot statistics
 - Administrative action log
 - Owner-only administrator management with confirmation screens
+
+### Card draft and auction
+
+After both players enter a match, the bot:
+
+1. Verifies at least **10 active cards**.
+2. Creates two **50 ◆** match budgets.
+3. Samples ten distinct active cards with `crypto.randomInt` and persisted offsets (no `ORDER BY RAND()`).
+4. Snapshots card ID, name, stats, and Telegram `file_id` in `match_deck`.
+5. Presents one card at a time in a single media panel.
+
+For each card:
+
+- **One claim** → free award when the 8-second window closes.
+- **Two claims** → live auction.
+- **No claims** → deterministic fallback to the player with fewer cards; ties alternate priority.
+- **One player already at five** → remaining cards are auto-awarded to the eligible player.
+
+Auction rules:
+
+- Minimum first bid `1 ◆`; buttons add `+1`, `+5`, or `+10`.
+- Only the trailing participant may counterbid; self-overbids are rejected.
+- Bids never deduct before settlement and cannot exceed the remaining balance.
+- Inactivity deadline is 8 seconds; hard maximum is 45 seconds.
+- A bid resets inactivity but never extends the 45-second cap.
+- No legal counterbid → immediate settlement.
+- No bids → free award to the first claimer.
+- Settlement, card assignment, and budget deduction are one transaction with unique constraints.
+
+The match panel transitions from lobby → media draft → auction → complete, editing the same message. The initial media panel is created before the old text lobby is deleted.
 
 ### Card upload
 
@@ -151,9 +184,9 @@ Quick match pairing is group-scoped, uses a persisted queue, and recovers safely
 
 ## Database
 
-Kysely migrations live in `src/database/migrations/`. The Phase 1 schema includes:
+Kysely migrations live in `src/database/migrations/`. The schema includes:
 
-`users`, `player_profiles`, `roles`, `permissions`, `role_permissions`, `user_roles`, `telegram_chats`, `counters`, `cards`, `card_upload_sessions`, `matches`, `matchmaking_queue`, `match_participants`, `player_reservations`, `match_state_events`, `match_budgets`, `match_cards`, `auctions`, `auction_bids`, `xp_transactions`, `admin_actions`, `bot_config`, `telegram_updates`, `admin_flows`.
+`users`, `player_profiles`, `roles`, `permissions`, `role_permissions`, `user_roles`, `telegram_chats`, `counters`, `cards`, `card_upload_sessions`, `matches`, `matchmaking_queue`, `match_participants`, `player_reservations`, `match_state_events`, `match_budgets`, `match_deck`, `match_claims`, `match_cards`, `auctions`, `auction_bids`, `match_card_transactions`, `xp_transactions`, `admin_actions`, `bot_config`, `telegram_updates`, `admin_flows`.
 
 Key guarantees:
 
@@ -163,8 +196,13 @@ Key guarantees:
 - Card IDs come from the transactional `counters` row; IDs are never reused after deletion.
 - Telegram update IDs are claimed atomically, preventing duplicate command/callback execution across restarts.
 - Match transitions are validated by `src/game/state-machine.ts`; events are audited in `match_state_events`.
-
-Phase 2 tables (`match_budgets`, `match_cards`, `auctions`, `auction_bids`) are created but **no Phase 2 mechanics are implemented**.
+- Match states now include `CARD_DRAFT` and `READY_FOR_BATTLE`.
+- `match_deck` snapshots are immutable after initialization.
+- `match_claims` is unique per match/card/player.
+- `match_cards` is unique per match/card and per owner/team slot (max five).
+- `match_card_transactions` is unique per match/card and records the post-settlement balance.
+- `auctions` is unique per match/card position; `auction_bids` records every accepted counterbid.
+- Deck, budget, claim, auction, and assignment rows are all transactional and survive restarts.
 
 ---
 
@@ -191,7 +229,13 @@ Coverage highlights:
 - Telegram update deduplication, including concurrent claims
 - lobby creation, self-challenge prevention, busy-player prevention, simultaneous acceptance, multiple-match prevention, cancellation, expiry, delivery failure cleanup
 - matchmaking duplicate prevention, group boundaries, pairing, restart recovery, failed-message recovery
-- migrations up → status → rollback → up again
+- deck uniqueness, snapshots, inactive-card exclusion, insufficient-pool rejection
+- single/both/no claims, deterministic fallback alternation, auto-award at five
+- exact 5/5 completion to `READY_FOR_BATTLE`
+- auction +1/+5/+10, self-overbid, stale auction, insufficient balance, no-counter settlement,
+  no-bid free award, maximum duration, idempotent/concurrent settlement, restart settlement
+- panel transitions, media edits, missing-message recovery, no extra persistent messages
+- migrations up (both phases) → rollback Phase 2 → rollback Phase 1 → up again
 
 The migration test creates and drops its own temporary database and never touches production data.
 
@@ -247,11 +291,20 @@ The health port is bound to `127.0.0.1` on the host by default.
 - Duel lobbies, quick matchmaking, state machine, concurrency safety
 - Tests, build, Docker deployment scaffolding
 
+**Implemented in Phase 2**
+
+- Active-card verification and cryptographically sampled ten-card decks
+- Immutable deck snapshots and match-scoped budgets
+- Eight-second claim windows with deterministic fallback
+- Live persisted auctions with +1/+5/+10 bids and hard 45-second cap
+- Atomic settlement, budget deduction, and card assignment
+- Single media match panel with draft, auction, and completion states
+- Scheduler recovery, panel recovery after restart, and duplicate settlement protection
+- `READY_FOR_BATTLE` completion with 5/5 team previews
+
 **Deliberately not implemented**
 
-- Match budgets and card drafting (Phase 2)
-- Claim/auction mechanics (Phase 2)
-- Battle engine and XP awards (Phase 3)
+- Battle engine, winner determination, XP, levels, and ranking (Phase 3)
 - Webhook mode (polling is used; the API boundary is ready)
 - Real Telegram acceptance testing (no credentials)
 
@@ -262,5 +315,8 @@ The health port is bound to `127.0.0.1` on the host by default.
 - The bot must be an **administrator** in the upload group and archive channel.
 - For private archive channels, the `DATABASE_CHANNEL_ID` must be the raw negative chat ID.
 - Do not use `db:reset` against production.
+- Telegram inline keyboards are shared by everyone viewing one message. Bid increments are
+  computed for the trailing bidder; the leading bidder sees the same buttons but the server
+  rejects a self-overbid. Per-user keyboards are not possible on a single Telegram message.
 - Rotate the bot token immediately if it is ever pasted into a log or chat.
 - Back up the MySQL volume before upgrades.

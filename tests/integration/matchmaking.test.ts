@@ -3,6 +3,7 @@ import {
   createTestContext,
   createUser,
   hasTestDatabase,
+  seedCards,
   type TestContext,
 } from '../helpers/test-context.js';
 import { MatchmakingService } from '../../src/services/matchmaking-service.js';
@@ -20,6 +21,7 @@ describeDb('quick matchmaking queue and pairing (MySQL integration)', () => {
 
   beforeEach(async () => {
     await ctx.resetData();
+    await seedCards(ctx);
   });
 
   afterAll(async () => {
@@ -66,7 +68,7 @@ describeDb('quick matchmaking queue and pairing (MySQL integration)', () => {
     const paired = await ctx.deps.matchmaking.processAllQueues();
     expect(paired).toHaveLength(1);
     const match = await ctx.deps.matches.requireMatch(paired[0]?.matchId ?? 0);
-    expect(match.state).toBe('MATCH_ACCEPTED');
+    expect(match.state).toBe('CARD_DRAFT');
     expect(match.mode).toBe('quick');
     expect(match.message_id).toBeGreaterThan(0);
     expect([203, 204]).toContain(match.challenger_id);
@@ -81,7 +83,7 @@ describeDb('quick matchmaking queue and pairing (MySQL integration)', () => {
     expect(reservations.map((row) => row.kind)).toEqual(['match', 'match']);
     expect(reservations.every((row) => row.match_id === match.id)).toBe(true);
 
-    expect(ctx.notifier.calls.filter((call) => call.kind === 'sendQuickMatch')).toHaveLength(1);
+    expect(ctx.notifier.calls.filter((call) => call.kind === 'sendDraftPanel')).toHaveLength(1);
     expect(ctx.notifier.calls.filter((call) => call.kind === 'updateQueueMatched')).toHaveLength(2);
   });
 
@@ -115,6 +117,7 @@ describeDb('quick matchmaking queue and pairing (MySQL integration)', () => {
       ctx.db,
       ctx.deps.users,
       ctx.deps.matches,
+      ctx.deps.draft,
       ctx.notifier,
       ctx.deps.logger,
     );
@@ -123,18 +126,20 @@ describeDb('quick matchmaking queue and pairing (MySQL integration)', () => {
     expect(await ctx.deps.matchmaking.countQueued()).toBe(0);
   });
 
-  it('recovers a quick match whose message failed to send', async () => {
+  it('recovers a quick match whose draft panel failed to send', async () => {
     await join(210);
     await join(211);
-    ctx.notifier.failNextQuickMatch = true;
+    ctx.notifier.failNextDraftPanel = true;
     const paired = await ctx.deps.matchmaking.processAllQueues();
     expect(paired).toHaveLength(1);
     const matchId = paired[0]?.matchId ?? 0;
     const before = await ctx.deps.matches.requireMatch(matchId);
+    expect(before.state).toBe('CARD_DRAFT');
     expect(before.message_id).toBeNull();
 
-    expect(await ctx.deps.matches.recoverMissingMatchMessages()).toBe(1);
+    await ctx.deps.draft.tick();
     const after = await ctx.deps.matches.requireMatch(matchId);
     expect(after.message_id).toBeGreaterThan(0);
+    expect(after.panel_kind).toBe('DRAFT');
   });
 });

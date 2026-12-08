@@ -92,6 +92,8 @@ const envSchema = z.object({
 
   DUEL_LOBBY_TTL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(600),
   MATCHMAKER_INTERVAL_MS: z.coerce.number().int().min(500).max(60_000).default(2_000),
+  DRAFT_TICK_INTERVAL_MS: z.coerce.number().int().min(250).max(10_000).default(1_000),
+  DRAFT_UI_THROTTLE_MS: z.coerce.number().int().min(500).max(10_000).default(3_000),
   MAINTENANCE_INTERVAL_MS: z.coerce.number().int().min(5_000).max(3_600_000).default(30_000),
   MEMBERSHIP_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(3_600).default(60),
   UPDATE_DEDUPE_RETENTION_DAYS: z.coerce.number().int().min(1).max(90).default(14),

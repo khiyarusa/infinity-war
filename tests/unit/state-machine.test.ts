@@ -11,13 +11,16 @@ describe('match state machine', () => {
     expect(canTransition('WAITING_FOR_OPPONENT', 'MATCH_ACCEPTED')).toBe(true);
     expect(canTransition('WAITING_FOR_OPPONENT', 'CANCELLED')).toBe(true);
     expect(canTransition('WAITING_FOR_OPPONENT', 'EXPIRED')).toBe(true);
-    expect(canTransition('MATCH_ACCEPTED', 'PREPARING')).toBe(true);
+    expect(canTransition('MATCH_ACCEPTED', 'CARD_DRAFT')).toBe(true);
+    expect(canTransition('CARD_DRAFT', 'READY_FOR_BATTLE')).toBe(true);
+    expect(canTransition('READY_FOR_BATTLE', 'ACTIVE')).toBe(true);
     expect(canTransition('PREPARING', 'ACTIVE')).toBe(true);
     expect(canTransition('ACTIVE', 'COMPLETED')).toBe(true);
   });
 
   it('rejects skipping states and terminal transitions', () => {
     expect(canTransition('WAITING_FOR_OPPONENT', 'ACTIVE')).toBe(false);
+    expect(canTransition('CARD_DRAFT', 'ACTIVE')).toBe(false);
     expect(canTransition('COMPLETED', 'ACTIVE')).toBe(false);
     expect(canTransition('CANCELLED', 'MATCH_ACCEPTED')).toBe(false);
     expect(() => assertTransition('COMPLETED', 'ACTIVE')).toThrow(ConflictError);

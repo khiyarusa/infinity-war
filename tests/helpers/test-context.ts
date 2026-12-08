@@ -7,6 +7,7 @@ import { loadConfig, type AppConfig } from '../../src/config/env.js';
 import { AdminFlowService } from '../../src/services/admin-flow-service.js';
 import { CardService } from '../../src/services/card-service.js';
 import { ConfigService } from '../../src/services/config-service.js';
+import { DraftService } from '../../src/services/draft-service.js';
 import { MatchService } from '../../src/services/match-service.js';
 import { MatchmakingService } from '../../src/services/matchmaking-service.js';
 import { MembershipService } from '../../src/services/membership-service.js';
@@ -42,8 +43,11 @@ const MUTABLE_TABLES = [
   'admin_actions',
   'xp_transactions',
   'auction_bids',
-  'auctions',
+  'match_card_transactions',
   'match_cards',
+  'match_claims',
+  'match_deck',
+  'auctions',
   'match_budgets',
   'match_state_events',
   'player_reservations',
@@ -129,7 +133,8 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
   const cards = new CardService(db);
   const uploads = new UploadService(db, cards, permissions, configService, api, logger);
   const matches = new MatchService(db, users, notifier, config, logger);
-  const matchmaking = new MatchmakingService(db, users, matches, notifier, logger);
+  const draft = new DraftService(db, cards, notifier, config, logger);
+  const matchmaking = new MatchmakingService(db, users, matches, draft, notifier, logger);
   const stats = new StatsService(db);
   const updates = new UpdateService(db);
   const adminFlows = new AdminFlowService(db);
@@ -147,6 +152,7 @@ export async function createTestContext(databaseUrl: string): Promise<TestContex
     cards,
     uploads,
     matches,
+    draft,
     matchmaking,
     stats,
     updates,
@@ -186,4 +192,22 @@ export async function createUser(
     last_name: null,
     language_code: 'en',
   });
+}
+
+export async function seedCards(ctx: TestContext, count = 12): Promise<void> {
+  for (let index = 0; index < count; index += 1) {
+    await ctx.db.transaction().execute((trx) =>
+      ctx.deps.cards.createCard(trx, {
+        name: `Seed Card ${index + 1}`,
+        power: 30 + (index % 60),
+        speed: 40 + (index % 50),
+        agility: 50 + (index % 40),
+        imageFileId: `seed-file-${index + 1}`,
+        imageFileUniqueId: `seed-unique-${index + 1}`,
+        archivedChatId: -1000000000002,
+        archivedMessageId: 10_000 + index,
+        uploadedBy: null,
+      }),
+    );
+  }
 }

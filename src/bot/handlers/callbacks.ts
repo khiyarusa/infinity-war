@@ -4,7 +4,9 @@ import { parseCallback } from '../../game/callbacks.js';
 import { answerCallback, adminFacingError, playerFacingError } from '../helpers.js';
 import {
   handleAcceptChallenge,
+  handleAuctionBid,
   handleCancelChallenge,
+  handleDraftClaim,
   handleQuickJoin,
   handleQuickLeave,
 } from './duel.js';
@@ -51,6 +53,12 @@ export async function handleCallback(ctx: Context, deps: AppDependencies): Promi
         return;
       case 'quick_leave':
         await handleQuickLeave(ctx, deps);
+        return;
+      case 'draft_claim':
+        await handleDraftClaim(ctx, parsed.matchId, parsed.position, deps);
+        return;
+      case 'auction_bid':
+        await handleAuctionBid(ctx, parsed.matchId, parsed.auctionId, parsed.increment, deps);
         return;
       case 'membership_verify':
         await handleMembershipVerify(ctx, deps);

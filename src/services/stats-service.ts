@@ -42,7 +42,14 @@ export class StatsService {
       this.db
         .selectFrom('matches')
         .select((eb) => eb.fn.countAll<number>().as('count'))
-        .where('state', 'in', ['WAITING_FOR_OPPONENT', 'MATCH_ACCEPTED', 'PREPARING', 'ACTIVE'])
+        .where('state', 'in', [
+          'WAITING_FOR_OPPONENT',
+          'MATCH_ACCEPTED',
+          'CARD_DRAFT',
+          'READY_FOR_BATTLE',
+          'PREPARING',
+          'ACTIVE',
+        ])
         .executeTakeFirst()
         .then((row) => Number(row?.count ?? 0)),
       this.count('matchmaking_queue'),

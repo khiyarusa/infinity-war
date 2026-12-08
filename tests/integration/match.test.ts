@@ -3,6 +3,7 @@ import {
   createTestContext,
   createUser,
   hasTestDatabase,
+  seedCards,
   type TestContext,
 } from '../helpers/test-context.js';
 import type { MatchRow, UserRow } from '../../src/database/types.js';
@@ -20,6 +21,7 @@ describeDb('duel lobbies, acceptance, and match concurrency (MySQL integration)'
 
   beforeEach(async () => {
     await ctx.resetData();
+    await seedCards(ctx);
   });
 
   afterAll(async () => {

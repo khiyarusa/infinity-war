@@ -76,6 +76,7 @@ export interface CardsTable {
   archived_chat_id: number;
   archived_message_id: number;
   uploaded_by: number | null;
+  is_active: Generated<number>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
 }
@@ -111,6 +112,14 @@ export interface MatchesTable {
   opponent_id: number | null;
   message_id: number | null;
   message_thread_id: number | null;
+  panel_kind: Generated<string>;
+  panel_position: number | null;
+  draft_position: Generated<number>;
+  fallback_user_id: number | null;
+  draft_started_at: Date | null;
+  draft_completed_at: Date | null;
+  draft_lock_until: Date | null;
+  draft_last_ui_at: Date | null;
   created_by: number;
   version: number;
   created_at: Generated<Date>;
@@ -118,6 +127,35 @@ export interface MatchesTable {
   accepted_at: Date | null;
   expires_at: Date;
   completed_at: Date | null;
+}
+
+export interface MatchDeckTable {
+  id: Generated<number>;
+  match_id: number;
+  card_id: number;
+  position: number;
+  name: string;
+  power: number;
+  speed: number;
+  agility: number;
+  image_file_id: string;
+  image_file_unique_id: string;
+  status: Generated<string>;
+  claim_window_ends_at: Date | null;
+  presented_at: Date | null;
+  awarded_to: number | null;
+  award_type: string | null;
+  price: Generated<number>;
+  awarded_at: Date | null;
+  created_at: Generated<Date>;
+}
+
+export interface MatchClaimsTable {
+  id: Generated<number>;
+  match_id: number;
+  card_position: number;
+  user_id: number;
+  created_at: Generated<Date>;
 }
 
 export interface MatchParticipantsTable {
@@ -169,9 +207,12 @@ export interface MatchCardsTable {
   id: Generated<number>;
   match_id: number;
   card_id: number;
+  card_position: number | null;
   owner_user_id: number | null;
+  team_slot: number | null;
   acquisition_type: string | null;
   acquisition_price: number | null;
+  auction_id: number | null;
   acquired_at: Date | null;
   created_at: Generated<Date>;
 }
@@ -180,10 +221,16 @@ export interface AuctionsTable {
   id: Generated<number>;
   match_id: number;
   card_id: number;
+  card_position: Generated<number>;
   state: string;
   current_bid: number;
   current_bidder_id: number | null;
+  first_claimer_id: number | null;
+  winner_id: number | null;
+  winning_bid: Generated<number>;
   ends_at: Date | null;
+  max_ends_at: Date | null;
+  settled_at: Date | null;
   version: number;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
@@ -194,6 +241,19 @@ export interface AuctionBidsTable {
   auction_id: number;
   user_id: number;
   amount: number;
+  created_at: Generated<Date>;
+}
+
+export interface MatchCardTransactionsTable {
+  id: Generated<number>;
+  match_id: number;
+  card_id: number;
+  card_position: number;
+  user_id: number;
+  acquisition_type: string;
+  price: Generated<number>;
+  auction_id: number | null;
+  balance_after: number;
   created_at: Generated<Date>;
 }
 
@@ -255,9 +315,12 @@ export interface DB {
   matchmaking_queue: MatchmakingQueueTable;
   match_state_events: MatchStateEventsTable;
   match_budgets: MatchBudgetsTable;
+  match_deck: MatchDeckTable;
+  match_claims: MatchClaimsTable;
   match_cards: MatchCardsTable;
   auctions: AuctionsTable;
   auction_bids: AuctionBidsTable;
+  match_card_transactions: MatchCardTransactionsTable;
   xp_transactions: XpTransactionsTable;
   admin_actions: AdminActionsTable;
   bot_config: BotConfigTable;
@@ -269,5 +332,9 @@ export type UserRow = Selectable<UsersTable>;
 export type ProfileRow = Selectable<PlayerProfilesTable>;
 export type CardRow = Selectable<CardsTable>;
 export type MatchRow = Selectable<MatchesTable>;
+export type MatchDeckRow = Selectable<MatchDeckTable>;
+export type AuctionRow = Selectable<AuctionsTable>;
+export type MatchCardRow = Selectable<MatchCardsTable>;
+export type MatchBudgetRow = Selectable<MatchBudgetsTable>;
 export type UploadSessionRow = Selectable<CardUploadSessionsTable>;
 export type QueueRow = Selectable<MatchmakingQueueTable>;

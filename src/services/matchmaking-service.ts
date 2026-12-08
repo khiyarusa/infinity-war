@@ -4,8 +4,10 @@ import type { MatchNotifier } from '../game/notifier.js';
 import { isDuplicateKeyError } from '../shared/db-errors.js';
 import { ConflictError, NotFoundError } from '../shared/errors.js';
 import type { Logger } from '../shared/logger.js';
+import type { DraftService } from './draft-service.js';
 import type { MatchService } from './match-service.js';
 import type { UserService } from './user-service.js';
+import { DRAFT_TOTAL_CARDS } from '../game/constants.js';
 
 export interface JoinQueueInput {
   chat: { id: number; title: string; type: string };
@@ -28,6 +30,7 @@ export class MatchmakingService {
     private readonly db: Database,
     private readonly users: UserService,
     private readonly matches: MatchService,
+    private readonly draft: DraftService,
     private readonly notifier: MatchNotifier,
     private readonly logger: Logger,
   ) {}
@@ -213,6 +216,15 @@ export class MatchmakingService {
         return null;
       }
 
+      const availableCards = await trx
+        .selectFrom('cards')
+        .select((eb) => eb.fn.countAll<number>().as('count'))
+        .where('is_active', '=', 1)
+        .executeTakeFirst();
+      if (Number(availableCards?.count ?? 0) < DRAFT_TOTAL_CARDS) {
+        return null;
+      }
+
       const users = await trx
         .selectFrom('users')
         .selectAll()
@@ -264,11 +276,11 @@ export class MatchmakingService {
     }
 
     try {
-      await this.matches.sendQuickMatchMessage(result.matchId);
+      await this.draft.startMatch(result.matchId);
     } catch (error) {
       this.logger.error(
         { err: error, matchId: result.matchId },
-        'failed to publish quick match message; recovery sweep will retry',
+        'failed to initialize quick match draft; recovery sweep will retry',
       );
     }
 

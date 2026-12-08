@@ -33,6 +33,11 @@ describe('callback data', () => {
       { type: 'upload_confirm_duplicate', sessionId },
     ],
     [CallbackData.uploadCancel(sessionId), { type: 'upload_cancel', sessionId }],
+    [CallbackData.draftClaim(42, 7), { type: 'draft_claim', matchId: 42, position: 7 }],
+    [
+      CallbackData.auctionBid(42, 99, 5),
+      { type: 'auction_bid', matchId: 42, auctionId: 99, increment: 5 },
+    ],
   ])('round-trips %s', (data, expected) => {
     expect(parseCallback(data)).toEqual(expected);
   });
@@ -44,6 +49,10 @@ describe('callback data', () => {
     expect(parseCallback('duel:destroy:1')).toBeNull();
     expect(parseCallback('upload:confirm:not-a-uuid')).toBeNull();
     expect(parseCallback('admin:card:-1')).toBeNull();
+    expect(parseCallback('draft:claim:1:10')).toBeNull();
+    expect(parseCallback('draft:claim:1:-1')).toBeNull();
+    expect(parseCallback('auction:bid:1:2:3')).toBeNull();
+    expect(parseCallback('auction:bid:1:2:5:extra')).toBeNull();
     expect(parseCallback('unknown:thing')).toBeNull();
   });
 

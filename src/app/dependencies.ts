@@ -4,6 +4,7 @@ import { RateLimiter } from '../bot/rate-limiter.js';
 import { AdminFlowService } from '../services/admin-flow-service.js';
 import { CardService } from '../services/card-service.js';
 import { ConfigService } from '../services/config-service.js';
+import { DraftService } from '../services/draft-service.js';
 import { MatchService } from '../services/match-service.js';
 import { MatchmakingService } from '../services/matchmaking-service.js';
 import { MembershipService } from '../services/membership-service.js';
@@ -28,6 +29,7 @@ export interface AppDependencies {
   cards: CardService;
   uploads: UploadService;
   matches: MatchService;
+  draft: DraftService;
   matchmaking: MatchmakingService;
   stats: StatsService;
   updates: UpdateService;
@@ -49,7 +51,8 @@ export function createDependencies(
   const uploads = new UploadService(db, cards, permissions, configService, api, logger);
   const notifier = new TelegramMatchNotifier(api);
   const matches = new MatchService(db, users, notifier, config, logger);
-  const matchmaking = new MatchmakingService(db, users, matches, notifier, logger);
+  const draft = new DraftService(db, cards, notifier, config, logger);
+  const matchmaking = new MatchmakingService(db, users, matches, draft, notifier, logger);
   const stats = new StatsService(db);
   const updates = new UpdateService(db);
   const adminFlows = new AdminFlowService(db);
@@ -67,6 +70,7 @@ export function createDependencies(
     cards,
     uploads,
     matches,
+    draft,
     matchmaking,
     stats,
     updates,

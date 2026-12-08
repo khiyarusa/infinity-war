@@ -56,6 +56,11 @@ export async function handleAcceptChallenge(
   try {
     await deps.matches.acceptMatch(matchId, user);
     await answerCallback(ctx, '⚔️ Challenge accepted.');
+    try {
+      await deps.draft.startMatch(matchId);
+    } catch (error) {
+      deps.logger.error({ err: error, matchId }, 'draft start failed after acceptance');
+    }
   } catch (error) {
     deps.logger.info(
       { err: error, matchId, userId: user.telegram_id },
@@ -113,6 +118,57 @@ export async function handleQuickLeave(ctx: Context, deps: AppDependencies): Pro
     await deps.matchmaking.leaveQueue(user.telegram_id, chatFromContext(ctx)?.id);
     await answerCallback(ctx, 'You left the matchmaking queue.');
   } catch (error) {
+    await answerCallback(ctx, playerFacingError(error), true);
+  }
+}
+
+export async function handleDraftClaim(
+  ctx: Context,
+  matchId: number,
+  position: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  try {
+    const result = await deps.draft.claimCard(matchId, user.telegram_id, position);
+    await answerCallback(
+      ctx,
+      result.kind === 'auction_started'
+        ? '🔥 Both claimed — auction started.'
+        : result.kind === 'already_claimed'
+          ? 'You already claimed this card.'
+          : '🔥 Card claimed. Waiting for the claim window.',
+    );
+  } catch (error) {
+    deps.logger.info(
+      { err: error, matchId, userId: user.telegram_id, position },
+      'draft claim rejected',
+    );
+    await answerCallback(ctx, playerFacingError(error), true);
+  }
+}
+
+export async function handleAuctionBid(
+  ctx: Context,
+  matchId: number,
+  auctionId: number,
+  increment: number,
+  deps: AppDependencies,
+): Promise<void> {
+  const user = await ensureUserFromContext(ctx, deps);
+  try {
+    const result = await deps.draft.placeBid(matchId, auctionId, user.telegram_id, increment);
+    await answerCallback(
+      ctx,
+      result.kind === 'settled'
+        ? '🏆 Bid accepted — auction settled.'
+        : '💰 Bid accepted. You are leading.',
+    );
+  } catch (error) {
+    deps.logger.info(
+      { err: error, matchId, auctionId, userId: user.telegram_id, increment },
+      'auction bid rejected',
+    );
     await answerCallback(ctx, playerFacingError(error), true);
   }
 }

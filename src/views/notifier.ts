@@ -1,6 +1,7 @@
 import type { CancelReason, MatchNotifier, MatchView, QueuePlayerView } from '../game/notifier.js';
+import type { DraftPanelContent } from '../game/draft-types.js';
 import { duelLobbyKeyboard, queueKeyboard } from '../keyboards/player.js';
-import type { SentMessage, TelegramApi } from '../telegram/types.js';
+import type { SentMessage, SentPhotoMessage, TelegramApi } from '../telegram/types.js';
 import {
   renderAccepted,
   renderCancelled,
@@ -78,6 +79,42 @@ export class TelegramMatchNotifier implements MatchNotifier {
     await this.api.editMessageText(chatId, messageId, renderQueueLeft(), {
       link_preview_options: { is_disabled: true },
     });
+  }
+
+  async sendDraftPanel(content: DraftPanelContent): Promise<SentPhotoMessage> {
+    return this.api.sendPhoto(content.chatId, content.imageFileId, {
+      caption: content.caption,
+      parse_mode: 'HTML',
+      ...(content.keyboard ? { reply_markup: content.keyboard } : {}),
+      ...threadOptions(content.threadId),
+    });
+  }
+
+  async editDraftPanelMedia(content: DraftPanelContent & { messageId: number }): Promise<boolean> {
+    return this.api.editMessageMedia(
+      content.chatId,
+      content.messageId,
+      {
+        type: 'photo',
+        media: content.imageFileId,
+        caption: content.caption,
+        parse_mode: 'HTML',
+      },
+      content.keyboard ? { reply_markup: content.keyboard } : {},
+    );
+  }
+
+  async editDraftPanelCaption(
+    content: DraftPanelContent & { messageId: number },
+  ): Promise<boolean> {
+    return this.api.editMessageCaption(content.chatId, content.messageId, content.caption, {
+      parse_mode: 'HTML',
+      ...(content.keyboard ? { reply_markup: content.keyboard } : {}),
+    });
+  }
+
+  async deleteMessage(chatId: number, messageId: number): Promise<boolean> {
+    return this.api.deleteMessage(chatId, messageId);
   }
 
   private requireMessage(view: MatchView): number {

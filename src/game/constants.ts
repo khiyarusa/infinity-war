@@ -6,9 +6,18 @@ export const TEAM_SIZE = 5;
 export const CARD_STAT_MIN = 1;
 export const CARD_STAT_MAX = 100;
 
+export const CLAIM_WINDOW_SECONDS = 8;
+export const AUCTION_INACTIVITY_SECONDS = 8;
+export const AUCTION_MAX_SECONDS = 45;
+export const DRAFT_TOTAL_CARDS = 10;
+export const DRAFT_TEAM_SIZE = 5;
+export const AUCTION_BID_INCREMENTS = [1, 5, 10] as const;
+
 export const MATCH_STATES = [
   'WAITING_FOR_OPPONENT',
   'MATCH_ACCEPTED',
+  'CARD_DRAFT',
+  'READY_FOR_BATTLE',
   'PREPARING',
   'ACTIVE',
   'COMPLETED',
@@ -21,6 +30,8 @@ export type MatchState = (typeof MATCH_STATES)[number];
 export const ACTIVE_MATCH_STATES: ReadonlySet<MatchState> = new Set([
   'WAITING_FOR_OPPONENT',
   'MATCH_ACCEPTED',
+  'CARD_DRAFT',
+  'READY_FOR_BATTLE',
   'PREPARING',
   'ACTIVE',
 ]);

@@ -2,7 +2,14 @@ import { sql } from 'kysely';
 import { Migrator } from 'kysely/migration';
 import type { Migration, MigrationProvider } from 'kysely/migration';
 import type { Database } from './client.js';
-import { downStatements, upStatements } from './migrations/001_initial.js';
+import {
+  downStatements as phase1Down,
+  upStatements as phase1Up,
+} from './migrations/001_initial.js';
+import {
+  downStatements as phase2Down,
+  upStatements as phase2Up,
+} from './migrations/002_phase2_draft.js';
 
 async function runStatements(
   db: Parameters<Migration['up']>[0],
@@ -15,10 +22,19 @@ async function runStatements(
 
 const initialMigration: Migration = {
   async up(db) {
-    await runStatements(db, upStatements);
+    await runStatements(db, phase1Up);
   },
   async down(db) {
-    await runStatements(db, downStatements);
+    await runStatements(db, phase1Down);
+  },
+};
+
+const phase2Migration: Migration = {
+  async up(db) {
+    await runStatements(db, phase2Up);
+  },
+  async down(db) {
+    await runStatements(db, phase2Down);
   },
 };
 
@@ -26,6 +42,7 @@ class StaticMigrationProvider implements MigrationProvider {
   async getMigrations(): Promise<Record<string, Migration>> {
     return {
       '001_initial': initialMigration,
+      '002_phase2_draft': phase2Migration,
     };
   }
 }

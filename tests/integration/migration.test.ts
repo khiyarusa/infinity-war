@@ -46,15 +46,25 @@ describeDb('database migrations', () => {
   it('migrates up, reports status, rolls back, and migrates up again', async () => {
     const applied = await migrateToLatest(tempDb);
     expect(applied.some((result) => result.name === '001_initial')).toBe(true);
+    expect(applied.some((result) => result.name === '002_phase2_draft')).toBe(true);
     expect(await tableExists('users')).toBe(true);
     expect(await tableExists('cards')).toBe(true);
     expect(await tableExists('matches')).toBe(true);
+    expect(await tableExists('match_deck')).toBe(true);
+    expect(await tableExists('match_claims')).toBe(true);
+    expect(await tableExists('match_card_transactions')).toBe(true);
 
     const status = await getMigrationStatus(tempDb);
     expect(status.find((entry) => entry.name === '001_initial')?.status).toBe('executed');
+    expect(status.find((entry) => entry.name === '002_phase2_draft')?.status).toBe('executed');
 
-    const rolledBack = await rollbackLatest(tempDb);
-    expect(rolledBack.some((result) => result.name === '001_initial')).toBe(true);
+    const rolledBackPhase2 = await rollbackLatest(tempDb);
+    expect(rolledBackPhase2.some((result) => result.name === '002_phase2_draft')).toBe(true);
+    expect(await tableExists('match_deck')).toBe(false);
+    expect(await tableExists('users')).toBe(true);
+
+    const rolledBackPhase1 = await rollbackLatest(tempDb);
+    expect(rolledBackPhase1.some((result) => result.name === '001_initial')).toBe(true);
     expect(await tableExists('users')).toBe(false);
     expect(await tableExists('cards')).toBe(false);
 
@@ -65,6 +75,7 @@ describeDb('database migrations', () => {
 
     await migrateToLatest(tempDb);
     expect(await tableExists('users')).toBe(true);
+    expect(await tableExists('match_deck')).toBe(true);
 
     const seeded = await sql<{ total: number }>`
       SELECT COUNT(*) AS total FROM permissions

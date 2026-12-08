@@ -3,6 +3,7 @@ import type { Database } from '../database/client.js';
 import type { MatchRow, UserRow } from '../database/types.js';
 import type { MatchNotifier, MatchView } from '../game/notifier.js';
 import { assertTransition } from '../game/state-machine.js';
+import { DRAFT_TOTAL_CARDS } from '../game/constants.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../shared/errors.js';
 import { isDuplicateKeyError } from '../shared/db-errors.js';
 import type { Logger } from '../shared/logger.js';
@@ -220,6 +221,19 @@ export class MatchService {
         }
 
         assertTransition('WAITING_FOR_OPPONENT', 'MATCH_ACCEPTED');
+
+        const availableCards = await trx
+          .selectFrom('cards')
+          .select((eb) => eb.fn.countAll<number>().as('count'))
+          .where('is_active', '=', 1)
+          .executeTakeFirst();
+        if (Number(availableCards?.count ?? 0) < DRAFT_TOTAL_CARDS) {
+          throw new ConflictError(
+            `At least ${DRAFT_TOTAL_CARDS} active cards are required to start a duel`,
+            'کارت فعال کافی برای شروع مسابقه وجود ندارد.',
+            'NOT_ENOUGH_CARDS',
+          );
+        }
 
         const acceptorReservation = await trx
           .selectFrom('player_reservations')
