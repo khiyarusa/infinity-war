@@ -288,11 +288,26 @@ Coverage highlights:
 - admin card activation/deactivation, validated card edits, match-history permissions
 - migrations up (all three phases) → rollback 3 → rollback 2 → rollback 1 → up again
 
-The migration test creates and drops its own temporary database and never touches production data.
+The current automated suite contains **149 tests across 17 files**. The migration test creates
+and drops its own temporary database and never touches production data.
 
 > Real Telegram API integration was **not** executed because no live bot credentials were provided. All Telegram interactions in tests are mocked at the `TelegramApi` boundary.
 
 ---
+
+## Production service
+
+The application has also been deployed on the `app-01` server as a systemd service:
+
+- `super-nova.service` runs `/usr/bin/node dist/index.js`
+- environment is loaded from a mode-`600` `.env`
+- MySQL 8 is local-only on `127.0.0.1`
+- health endpoint: `http://127.0.0.1:3000/healthz`
+- `Restart=always` with a 5-second delay
+- logs go to `journalctl -u super-nova`
+
+For MySQL 8 `caching_sha2_password`, RSA public-key retrieval is enabled only when
+the database host is strict loopback. Remote database URLs must use TLS or an explicit key.
 
 ## Docker
 

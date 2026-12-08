@@ -48,6 +48,7 @@ export function connectionFromUrl(rawUrl: string, poolSize = 10): DatabaseConnec
 }
 
 export function createDatabase(connection: DatabaseConnection): Database {
+  const loopback = ['127.0.0.1', 'localhost', '::1'].includes(connection.host);
   const pool = mysql.createPool({
     host: connection.host,
     port: connection.port,
@@ -65,6 +66,9 @@ export function createDatabase(connection: DatabaseConnection): Database {
     supportBigNumbers: true,
     bigNumberStrings: false,
     multipleStatements: false,
+    // MySQL 8 caching_sha2_password needs the server RSA key over plain TCP.
+    // The key is only auto-retrieved for a strictly loopback database.
+    allowPublicKeyRetrieval: loopback,
   });
 
   // Keep MySQL session time in UTC so DATETIME defaults, JS Dates, and
