@@ -323,12 +323,12 @@ and drops its own temporary database and never touches production data.
 
 The application has also been deployed on the `app-01` server as a systemd service:
 
-- The existing `super-nova.service` runs `/usr/bin/node dist/index.js` (service name kept for zero-downtime deployment)
+- `infinity-war.service` runs `/usr/bin/node dist/index.js`
 - environment is loaded from a mode-`600` `.env`
 - MySQL 8 is local-only on `127.0.0.1`
 - health endpoint: `http://127.0.0.1:3000/healthz`
 - `Restart=always` with a 5-second delay
-- logs go to `journalctl -u super-nova`
+- logs go to `journalctl -u infinity-war`
 
 For MySQL 8 `caching_sha2_password`, RSA public-key retrieval is enabled only when
 the database host is strict loopback. Remote database URLs must use TLS or an explicit key.
