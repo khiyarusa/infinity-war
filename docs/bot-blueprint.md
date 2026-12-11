@@ -6,6 +6,7 @@
 > described below is a **draft/duel card economy** and requires a deliberate rebuild.
 >
 > **Last three questions sent to @Newbiefirst1:**
+>
 > 1. Where does a player's starter collection come from?
 > 2. What should `/profile`, `/rank`, and `/history` show for Draft and Duel?
 > 3. Which wallet, card, market, and shop controls belong in the admin panel?
@@ -14,18 +15,18 @@
 
 ## 1. Product summary
 
-| Item | Value |
-|---|---|
-| Name | **Infinity War** |
-| Bot | `@InfinityWarbot` |
-| Player UI | English (❓ final language confirmation) |
-| Admin UI | Persian |
-| Core fantasy | competition, luck in card appearance, knowledge/strategy |
-| Main modes | **Draft** and **Duel** — separate modes |
-| Match cards | match-only, not added to collection |
-| Permanent cards | owned in collection, used in Duel, upgradeable |
-| Combat value | one **overall number** per card |
-| Removed stats | Power / Stamina / Agility are **removed entirely** |
+| Item            | Value                                                    |
+| --------------- | -------------------------------------------------------- |
+| Name            | **Infinity War**                                         |
+| Bot             | `@InfinityWarbot`                                        |
+| Player UI       | English (❓ final language confirmation)                 |
+| Admin UI        | Persian                                                  |
+| Core fantasy    | competition, luck in card appearance, knowledge/strategy |
+| Main modes      | **Draft** and **Duel** — separate modes                  |
+| Match cards     | match-only, not added to collection                      |
+| Permanent cards | owned in collection, used in Duel, upgradeable           |
+| Combat value    | one **overall number** per card                          |
+| Removed stats   | Power / Stamina / Agility are **removed entirely**       |
 
 ---
 
@@ -75,33 +76,33 @@
 
 ### 3.1 Card fields
 
-| Field | Status |
-|---|---|
-| Name | ✅ |
-| Image | ✅ |
-| Tier | ✅ selected at upload |
-| Overall number | ✅ entered at upload |
-| Permanent numeric code | ✅ auto, starts at 1 by upload date |
-| Power / Stamina / Agility | ❌ removed completely |
-| Owner / collection | ✅ permanent cards only |
-| Duplicate detection | ✅ name and image |
+| Field                     | Status                              |
+| ------------------------- | ----------------------------------- |
+| Name                      | ✅                                  |
+| Image                     | ✅                                  |
+| Tier                      | ✅ selected at upload               |
+| Overall number            | ✅ entered at upload                |
+| Permanent numeric code    | ✅ auto, starts at 1 by upload date |
+| Power / Stamina / Agility | ❌ removed completely               |
+| Owner / collection        | ✅ permanent cards only             |
+| Duplicate detection       | ✅ name and image                   |
 
 ### 3.2 Tier ladder
 
 Ordered from lowest to highest:
 
-| # | Tier | Label |
-|---|---|---|
-| 1 | Dynamic | 🌸 |
-| 2 | Dragon | 🐉 |
-| 3 | Solar | ✨ |
-| 4 | Galactic | 🪐 |
-| 5 | Cosmic | 💎 |
-| 6 | Supreme | ⚜️ |
-| 7 | Complex | 🔱 |
-| 8 | Hyper | 🧿 |
-| 9 | Extra | 🔮 |
-| 10 | Unbound | 🥇 |
+| #   | Tier     | Label |
+| --- | -------- | ----- |
+| 1   | Dynamic  | 🌸    |
+| 2   | Dragon   | 🐉    |
+| 3   | Solar    | ✨    |
+| 4   | Galactic | 🪐    |
+| 5   | Cosmic   | 💎    |
+| 6   | Supreme  | ⚜️    |
+| 7   | Complex  | 🔱    |
+| 8   | Hyper    | 🧿    |
+| 9   | Extra    | 🔮    |
+| 10  | Unbound  | 🥇    |
 
 - **Low:** Dynamic, Dragon, Solar
 - **Mid:** Galactic, Cosmic, Supreme
@@ -130,12 +131,12 @@ Ordered from lowest to highest:
 
 ### 4.2 Rewards
 
-| Event | Reward |
-|---|---:|
-| Draft win | +10 |
+| Event      |  Reward |
+| ---------- | ------: |
+| Draft win  |     +10 |
 | Draft draw | +5 each |
-| Duel win | +10 |
-| Duel draw | +5 each |
+| Duel win   |     +10 |
+| Duel draw  | +5 each |
 
 All rewards go to the **persistent wallet**.
 
@@ -195,28 +196,28 @@ All rewards go to the **persistent wallet**.
 
 ### Player commands
 
-| Command | Purpose | Status |
-|---|---|---|
-| `/start` | Register and open menu | ✅ existing |
-| `/draft` | Reply to opponent to start Draft | ✅ confirmed |
-| `/duel` | Reply to opponent to start Duel | ✅ confirmed |
-| `/daily` | Claim 1–30 Nova Points | ✅ confirmed |
-| `/balance` | Show wallet | ✅ confirmed |
-| `/collection` | Show permanent cards | ✅ confirmed |
-| `/market` | Bot card market | ✅ confirmed |
-| `/shop` | P2P listings | ✅ confirmed |
-| `/sell [code] [price]` | List a card | ✅ confirmed |
-| `/buy [code]` | Buy a listing | ✅ confirmed |
-| `/profile` | Player profile | ❓ |
-| `/rank` | Leaderboard | ❓ |
-| `/history` | Match history | ❓ |
-| `/help` | Guide | ❓ |
+| Command                | Purpose                          | Status       |
+| ---------------------- | -------------------------------- | ------------ |
+| `/start`               | Register and open menu           | ✅ existing  |
+| `/draft`               | Reply to opponent to start Draft | ✅ confirmed |
+| `/duel`                | Reply to opponent to start Duel  | ✅ confirmed |
+| `/daily`               | Claim 1–30 Nova Points           | ✅ confirmed |
+| `/balance`             | Show wallet                      | ✅ confirmed |
+| `/collection`          | Show permanent cards             | ✅ confirmed |
+| `/market`              | Bot card market                  | ✅ confirmed |
+| `/shop`                | P2P listings                     | ✅ confirmed |
+| `/sell [code] [price]` | List a card                      | ✅ confirmed |
+| `/buy [code]`          | Buy a listing                    | ✅ confirmed |
+| `/profile`             | Player profile                   | ❓           |
+| `/rank`                | Leaderboard                      | ❓           |
+| `/history`             | Match history                    | ❓           |
+| `/help`                | Guide                            | ❓           |
 
 ### Admin commands
 
-| Command | Purpose |
-|---|---|
-| `/admin` | Private Persian admin panel |
+| Command  | Purpose                           |
+| -------- | --------------------------------- |
+| `/admin` | Private Persian admin panel       |
 | `/ucard` | Upload a card in the upload group |
 
 ---
@@ -260,11 +261,11 @@ Current implemented sections:
 
 ## 8. Groups and channels
 
-| Item | Value |
-|---|---|
-| Upload group | `♾️ Infinity War · Upload` |
+| Item            | Value                       |
+| --------------- | --------------------------- |
+| Upload group    | `♾️ Infinity War · Upload`  |
 | Archive channel | `♾️ Infinity War · Archive` |
-| Bot | `@InfinityWarbot` |
+| Bot             | `@InfinityWarbot`           |
 
 - Upload group description: card upload instructions with `/ucard`.
 - Archive channel description: official card archive.
@@ -285,18 +286,18 @@ Current implemented sections:
 
 ## 10. Suggested build modules
 
-| Module | Responsibility |
-|---|---|
-| `users` | Telegram identity, profile, wallet |
-| `cards` | catalog, tiers, overall numbers, codes |
-| `collection` | permanent ownership, duplicates, upgrades |
-| `draft` | match state, 100-point balances, random card queue, timer, bids, skip/pass |
-| `duel` | challenge, accept/decline, random collection pick, comparison |
-| `economy` | wallet ledger, daily reward, rewards |
-| `market` | bot stock, pricing, purchase |
-| `shop` | P2P listings, search, buy, sell |
-| `admin` | upload wizard, card management, users, reset, settings |
-| `archive` | channel captions and uploader attribution |
+| Module       | Responsibility                                                             |
+| ------------ | -------------------------------------------------------------------------- |
+| `users`      | Telegram identity, profile, wallet                                         |
+| `cards`      | catalog, tiers, overall numbers, codes                                     |
+| `collection` | permanent ownership, duplicates, upgrades                                  |
+| `draft`      | match state, 100-point balances, random card queue, timer, bids, skip/pass |
+| `duel`       | challenge, accept/decline, random collection pick, comparison              |
+| `economy`    | wallet ledger, daily reward, rewards                                       |
+| `market`     | bot stock, pricing, purchase                                               |
+| `shop`       | P2P listings, search, buy, sell                                            |
+| `admin`      | upload wizard, card management, users, reset, settings                     |
+| `archive`    | channel captions and uploader attribution                                  |
 
 ---
 
